@@ -14,6 +14,8 @@ export interface NudgeDecision {
   channel?: NudgeChannel;
   /** Motivo legible: se muestra tal cual en la UI. */
   reason: string;
+  /** Versión de 2–3 palabras para listas. */
+  short?: string;
 }
 
 export const isDormant = (m: B2BMemberTelemetry, policy: ContactPolicy, now: Date = REFERENCE_NOW) =>
@@ -33,9 +35,9 @@ export function nudgeDecision(
   opts: { lastNudgedAt?: string; now?: Date } = {},
 ): NudgeDecision {
   const now = opts.now ?? REFERENCE_NOW;
-  if (!m.consents.includes('PARTNER_MESSAGING')) return { allowed: false, reason: 'Sin consentimiento para mensajes del gimnasio' };
+  if (!m.consents.includes('PARTNER_MESSAGING')) return { allowed: false, reason: 'Sin consentimiento para mensajes del gimnasio', short: 'Sin permiso de mensajes' };
   if (opts.lastNudgedAt && daysBetween(opts.lastNudgedAt, now) < Math.ceil(30 / policy.maxNudgesPer30d)) {
-    return { allowed: false, reason: 'Ya contactado: respetamos el límite de frecuencia' };
+    return { allowed: false, reason: 'Ya contactado: respetamos el límite de frecuencia', short: 'Contactado hace poco' };
   }
   if (m.cancelIntent) {
     return {
@@ -45,12 +47,12 @@ export function nudgeDecision(
     };
   }
   if (isDormant(m, policy, now) && !policy.contactDormantPayers) {
-    return { allowed: false, reason: 'Acuerdo: no se contacta a socios durmientes que pagan' };
+    return { allowed: false, reason: 'Acuerdo: no se contacta a socios durmientes que pagan', short: 'Protegido por acuerdo' };
   }
   if (m.status === 'AT_RISK' || m.status === 'NEEDS_NUDGE' || m.churnRisk >= 35) {
     return { allowed: true, channel: 'PUSH', reason: 'Inactividad creciente' };
   }
-  return { allowed: false, reason: 'Socio activo: no hace falta contactarlo' };
+  return { allowed: false, reason: 'Socio activo: no hace falta contactarlo', short: 'Viene bien' };
 }
 
 /** Probabilidad de que una señal de intención de baja termine en baja si nadie actúa. */
