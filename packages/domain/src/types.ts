@@ -1,6 +1,7 @@
 // Contratos de dominio B2B. Espejo de los DTO de la API (.NET).
 // Mantener nombres alineados con el backend para que pasar de mocks a API sea mecánico.
 import type { ConsentScope } from './identity';
+import type { MedicalClearance } from './access';
 
 export type VerticalType = 'GYM_CHAIN' | 'CORPORATE_WELLNESS' | 'COACH_STUDIO';
 
@@ -113,6 +114,8 @@ export interface B2BMemberTelemetry {
   cancelIntent?: CancelIntent;
   /** Plan de membresía del partner (ej. SportClub: flex, plus, total). */
   planId?: string;
+  /** Apto médico según el ERP del gimnasio (GRAVL solo lo lee). */
+  medical: MedicalClearance;
   fullName: string;
   locationId: string;
   department?: string;

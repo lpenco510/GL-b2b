@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useApp } from '@/context/AppContext';
-import { demoTenants, formCheckInbox, locations, membersInScope, scopeStats } from '@gravl/mock-data';
+import { accessStats, demoTenants, formCheckInbox, locations, membersInScope, scopeStats } from '@gravl/mock-data';
 import { nudgeDecisionFor } from '@gravl/domain';
 import { GravlIcon, GravlWordmark, cn } from '@gravl/ui';
 import { navByVertical, verticalMeta } from './nav';
@@ -103,6 +103,7 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
       atRisk: { text: String(actionable) },
       maintenance: maintenance ? { text: String(maintenance) } : undefined,
       formChecks: { text: String(formCheckInbox.length) },
+      blocked: { text: String(accessStats(selectedLocationId).blocked.length) },
     } as Record<string, { text: string; live?: boolean } | undefined>;
   }, [selectedLocationId, getMachineStatus, nudgedAt, tenant]);
 

@@ -1,0 +1,265 @@
+openapi: 3.1.0
+info:
+  title: GRAVL Partner API
+  version: 0.1.0
+  description: |
+    Contrato que el portal de partners necesita para reemplazar los datos simulados (`packages/mock-data`).
+    Cada endpoint indica qué pantalla lo usa (`x-used-by`) y de dónde salen los datos (`x-source`).
+    Reglas para todos los endpoints:
+      - El partner sale del token, nunca del request (Row-Level Security en la base, ver db/schema.sql).
+      - Solo se devuelven socios con vínculo activo y solo los campos de los scopes que el socio concedió.
+      - Pesos en kg (la API pública de GRAVL usa libras: se convierte en el borde).
+      - Fechas UTC ISO 8601. Paginación igual a api.gravl.ai: page, pageSize (≤100), envoltorio items/totalCount.
+servers:
+  - url: https://partner-api.gravl.ai/v1
+security:
+  - partnerSession: []
+
+components:
+  securitySchemes:
+    partnerSession:
+      type: http
+      scheme: bearer
+      description: Token de sesión del usuario del partner (rol + sedes permitidas).
+  parameters:
+    scope:
+      name: locationId
+      in: query
+      description: Sede. Omitido = todas las sedes que el rol del usuario puede ver.
+      schema: { type: string }
+    page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    pageSize: { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+  schemas:
+    Page:
+      type: object
+      required: [items, pageNumber, totalPages, totalCount]
+      properties:
+        items: { type: array, items: {} }
+        pageNumber: { type: integer }
+        totalPages: { type: integer }
+        totalCount: { type: integer }
+    Location:
+      type: object
+      required: [id, name, shortName, tier, region, liveActiveMembers]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        shortName: { type: string }
+        tier: { type: string, enum: [Flex, Plus, Total, Elite], description: Categoría de sede del partner }
+        region: { type: string }
+        liveActiveMembers: { type: integer, description: Socios con sesión GRAVL abierta ahora (fuente core, gymId) }
+    MemberSummary:
+      type: object
+      description: Espejo de B2BMemberTelemetry (packages/domain/src/types.ts).
+      required: [userId, fullName, locationId, status, churnRisk, medical, paymentStatus, consents]
+      properties:
+        userId: { type: string, description: ID del vínculo (Membership), no la cuenta GRAVL }
+        externalMemberId: { type: string, description: ID en el ERP del partner }
+        fullName: { type: string }
+        locationId: { type: string }
+        planId: { type: string, example: flex }
+        status: { type: string, enum: [ON_FIRE, ACTIVE, NEEDS_NUDGE, AT_RISK] }
+        churnRisk: { type: integer, minimum: 0, maximum: 100 }
+        workoutsLast30Days: { type: integer }
+        workoutsThisWeek: { type: integer }
+        currentStreakWeeks: { type: integer }
+        lastWorkoutAt: { type: string, format: date-time }
+        strengthScore: { type: integer, description: Requiere scope PERFORMANCE }
+        strengthScoreDelta30d: { type: integer }
+        paymentStatus: { type: string, enum: [CURRENT, FAILED, FROZEN], description: Fuente ERP }
+        cancelIntent: { type: string, enum: [CANCEL_PAGE_VISIT, PAYMENT_FAILED, FREEZE_REQUEST, DOWNGRADE_ASKED] }
+        medical:
+          type: object
+          description: Estado del apto según el ERP. GRAVL no recibe el certificado.
+          properties:
+            status: { type: string, enum: [VIGENTE, POR_VENCER, VENCIDO, FALTANTE] }
+            expiresAt: { type: string, format: date-time }
+        consents:
+          type: array
+          items: { type: string, enum: [ACTIVITY, PERFORMANCE, WELLNESS, PARTNER_MESSAGING, PUBLIC_PROFILE] }
+    AccessDecision:
+      type: object
+      properties:
+        allowed: { type: boolean }
+        extraCharge: { type: boolean }
+        reasons: { type: array, items: { type: string, enum: [APTO_VENCIDO, APTO_FALTANTE, CUOTA_IMPAGA, MEMBRESIA_CONGELADA, PLAN_NO_INCLUYE_SEDE] } }
+        warnings: { type: array, items: { type: string, enum: [APTO_POR_VENCER] } }
+    Machine:
+      type: object
+      properties:
+        machineId: { type: string }
+        catalogEquipmentId: { type: integer, description: Id del catálogo de GRAVL (GET api.gravl.ai/api/v1/equipment) }
+        name: { type: string }
+        zone: { type: string, enum: [FREE_WEIGHTS, MACHINES, CABLES, RACKS, CARDIO] }
+        quantity: { type: integer }
+        status: { type: string, enum: [OPERATIONAL, MAINTENANCE] }
+        loggedSets30d: { type: integer }
+        busySwaps30d: { type: integer, description: Eventos "máquina ocupada → cambiar ejercicio" (hay que pedirlo al core) }
+    Problem:
+      type: object
+      description: RFC 7807, igual que api.gravl.ai
+      properties: { status: { type: integer }, title: { type: string }, detail: { type: string } }
+
+paths:
+  /me:
+    get:
+      summary: Usuario, partner, rol, sedes visibles y marca
+      x-used-by: [Sidebar, TopBar, Configuración]
+      x-source: Partner DB (partner, deal, branding) + IdP
+      responses: { '200': { description: OK } }
+
+  /deal:
+    get:
+      summary: Acuerdo vigente con política por plan (solo lectura para el partner)
+      x-used-by: [Acuerdo & Activación, Copiloto, Socios]
+      x-source: Partner DB (deal, plan_policy)
+      responses: { '200': { description: OK } }
+
+  /branding:
+    put:
+      summary: Actualizar nombre visible, logos, color y bienvenida (rol Dirección)
+      x-used-by: [Configuración]
+      x-source: Partner DB + storage de imágenes
+      responses: { '204': { description: Guardado } }
+
+  /locations:
+    get:
+      summary: Sedes del partner con actividad en vivo
+      x-used-by: [TopBar, Command Center, Equipamiento]
+      x-source: Partner DB (location) + core (sesiones abiertas por gymId)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Location' } } } }
+
+  /stats:
+    get:
+      summary: KPIs del alcance (socios con GRAVL, activos semana, cuotas en riesgo, intención de baja, activación)
+      x-used-by: [Command Center, Sidebar]
+      x-source: read model daily_location_stats + ERP
+      parameters: [{ $ref: '#/components/parameters/scope' }]
+      responses: { '200': { description: OK } }
+
+  /members:
+    get:
+      summary: Socios vinculados, filtrables por segmento
+      x-used-by: [Socios, Copiloto, ⌘K]
+      x-source: membership + core (actividad por scopes) + ERP (plan, pago, apto)
+      parameters:
+        - { $ref: '#/components/parameters/scope' }
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/pageSize' }
+        - { name: segment, in: query, schema: { type: string, enum: [ALL, ON_FIRE, ACTIVE, NEEDS_NUDGE, AT_RISK, CANCEL_INTENT, DORMANT, NEW_JOINERS] } }
+        - { name: q, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: sort, in: query, schema: { type: string, enum: [risk, lastWorkout, strength, name] } }
+      responses: { '200': { description: Page de MemberSummary } }
+
+  /members/{userId}:
+    get:
+      summary: Ficha del socio (historial 8 semanas, factores de riesgo, acceso, consentimientos)
+      x-used-by: [Ficha del socio]
+      parameters: [{ name: userId, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: OK }, '404': { description: No existe o no pertenece al partner } }
+
+  /nudges:
+    post:
+      summary: Enviar nudge (push con marca) o derivar a staff. El servidor reevalúa nudgeDecision() y rechaza lo que la política no permite.
+      x-used-by: [Copiloto, Socios, Ficha]
+      x-source: "Engagement (push del core: hay que pedir el scope de escritura)"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userIds, channel]
+              properties:
+                userIds: { type: array, maxItems: 5000, items: { type: string } }
+                channel: { type: string, enum: [PUSH, STAFF] }
+                templateId: { type: string }
+      responses:
+        '202': { description: 'Aceptado: devuelve enviados y rechazados con motivo' }
+
+  /access/decisions:
+    get:
+      summary: Habilitación de acceso por socio (para el panel)
+      x-used-by: [Accesos & apto]
+      parameters: [{ $ref: '#/components/parameters/scope' }]
+      responses: { '200': { description: OK } }
+  /access/check:
+    post:
+      summary: Consulta en tiempo real desde el molinete o carnet del partner. Latencia objetivo < 150 ms.
+      x-used-by: [Integración molinete / carnet]
+      security: [{ partnerSession: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [externalMemberId, locationId]
+              properties: { externalMemberId: { type: string }, locationId: { type: string } }
+      responses:
+        '200':
+          description: Decisión
+          content: { application/json: { schema: { $ref: '#/components/schemas/AccessDecision' } } }
+  /access/log:
+    get:
+      summary: Pasadas del día con decisión
+      x-used-by: [Accesos & apto]
+      parameters: [{ $ref: '#/components/parameters/scope' }]
+      responses: { '200': { description: OK } }
+
+  /locations/{locationId}/equipment:
+    get:
+      summary: Inventario de la sede con series registradas y "máquina ocupada"
+      x-used-by: [Equipamiento, Copiloto]
+      parameters: [{ name: locationId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Machine' } } } }
+    put:
+      summary: Actualizar inventario (lo consume el motor de rutinas de GRAVL)
+      responses: { '204': { description: Guardado } }
+  /locations/{locationId}/equipment/{machineId}/status:
+    put:
+      summary: Poner o sacar de mantenimiento (la app deja de usarla en rutinas)
+      parameters:
+        - { name: locationId, in: path, required: true, schema: { type: string } }
+        - { name: machineId, in: path, required: true, schema: { type: string } }
+      responses: { '204': { description: Guardado } }
+
+  /activity/heatmap:
+    get:
+      summary: Inicios de entrenamiento por día y hora
+      x-used-by: [Command Center]
+      parameters: [{ $ref: '#/components/parameters/scope' }]
+      responses: { '200': { description: OK } }
+  /activity/stream:
+    get:
+      summary: Feed en vivo (Server-Sent Events) de entrenamientos y PRs (solo socios con PUBLIC_PROFILE)
+      x-used-by: [Actividad en vivo, App preview]
+      responses: { '200': { description: text/event-stream } }
+
+  /challenges:
+    get: { summary: Retos, x-used-by: [Comunidad], responses: { '200': { description: OK } } }
+    post: { summary: Crear reto (push de lanzamiento a los socios), x-used-by: [Comunidad], responses: { '201': { description: Creado } } }
+  /leaderboard:
+    get:
+      summary: Ranking del mes (solo PUBLIC_PROFILE)
+      x-used-by: [Comunidad]
+      parameters: [{ $ref: '#/components/parameters/scope' }]
+      responses: { '200': { description: OK } }
+
+  /corporate/departments:
+    get:
+      summary: Métricas agregadas por área (k ≥ 5; áreas chicas se ocultan)
+      x-used-by: [Corporate Wellness]
+      responses: { '200': { description: OK } }
+
+  /coach/clients:
+    get: { summary: Clientes vinculados al coach (OAuth de cada cliente), x-used-by: [Coach Studio], responses: { '200': { description: OK } } }
+  /coach/form-checks:
+    get: { summary: Videos de técnica pendientes, x-used-by: [Coach Studio], responses: { '200': { description: OK } } }
+
+  /alerts:
+    get: { summary: Alertas operativas del partner, x-used-by: [Notificaciones], responses: { '200': { description: OK } } }

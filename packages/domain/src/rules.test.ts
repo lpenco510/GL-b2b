@@ -9,7 +9,7 @@ import type { B2BMemberTelemetry } from './types.ts';
 const NOW = new Date('2026-11-23T19:00:00-03:00');
 const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
 const member = (over: Partial<B2BMemberTelemetry> = {}): B2BMemberTelemetry => ({
-  userId: 'm1', gravlUserId: 'g1', externalMemberId: 'e1', consents: ['ACTIVITY', 'PARTNER_MESSAGING'],
+  userId: 'm1', gravlUserId: 'g1', externalMemberId: 'e1', consents: ['ACTIVITY', 'PARTNER_MESSAGING'], medical: { status: 'VIGENTE', source: 'ERP' },
   paymentStatus: 'CURRENT', fullName: 'Test', locationId: 'l1', joinedAt: daysAgo(200), workoutsFirst30Days: 8,
   workoutsLast30Days: 0, workoutsThisWeek: 0, weeklyTarget: 3, currentStreakWeeks: 0, strengthScore: 200,
   strengthScoreDelta30d: 0, macrosActive: false, lastWorkoutAt: daysAgo(30), status: 'AT_RISK', churnRisk: 80, ...over,
@@ -78,4 +78,36 @@ test('misma cadena, distinto plan: Flex se reactiva, Total no', () => {
 test('cuotas en riesgo: un durmiente de abono fijo no cuenta, uno de Flex sí', () => {
   assert.equal(feesAtRisk([member({ planId: 'total' })], sportclub), 0);
   assert.ok(feesAtRisk([member({ planId: 'flex' })], sportclub) > 0);
+});
+
+import { accessDecision } from './access.ts';
+
+test('acceso: apto vencido bloquea aunque la cuota esté al día', () => {
+  const d = accessDecision({ medical: { status: 'VENCIDO', source: 'ERP' }, paymentStatus: 'CURRENT', planId: 'total', sedeTier: 'Total' });
+  assert.equal(d.allowed, false);
+  assert.deepEqual(d.reasons, ['APTO_VENCIDO']);
+});
+
+test('acceso: Flex en sede Plus pasa con cargo adicional; Plus en sede Total no pasa', () => {
+  const flex = accessDecision({ medical: { status: 'VIGENTE', source: 'ERP' }, paymentStatus: 'CURRENT', planId: 'flex', sedeTier: 'Plus' });
+  assert.equal(flex.allowed, true);
+  assert.equal(flex.extraCharge, true);
+  const plus = accessDecision({ medical: { status: 'VIGENTE', source: 'ERP' }, paymentStatus: 'CURRENT', planId: 'plus', sedeTier: 'Total' });
+  assert.deepEqual(plus.reasons, ['PLAN_NO_INCLUYE_SEDE']);
+});
+
+test('acceso: apto por vencer avisa pero no bloquea', () => {
+  const d = accessDecision({ medical: { status: 'POR_VENCER', source: 'ERP' }, paymentStatus: 'CURRENT' });
+  assert.equal(d.allowed, true);
+  assert.deepEqual(d.warnings, ['APTO_POR_VENCER']);
+});
+
+import { decodePreset, encodePreset } from './prospect.ts';
+
+test('demo de prospecto: ida y vuelta, y descarta lo inválido', () => {
+  const link = encodePreset({ v: 1, name: 'Megatlon', vertical: 'GYM_CHAIN', brandColor: '#ff6600', welcome: 'Hola', logoUrl: 'javascript:alert(1)' });
+  const p = decodePreset(link)!;
+  assert.equal(p.name, 'Megatlon');
+  assert.equal(p.logoUrl, undefined);
+  assert.equal(decodePreset('basura'), null);
 });

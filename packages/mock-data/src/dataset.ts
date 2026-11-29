@@ -256,6 +256,14 @@ function generateMembers(): B2BMemberTelemetry[] {
         : status === 'NEEDS_NUDGE' && ci < 0.02 ? 'DOWNGRADE_ASKED'
         : undefined;
 
+    // Apto médico (lo informa el ERP; GRAVL no lo gestiona). Vigencia anual (Ley 139 CABA / Ley 5397).
+    const ar = rng();
+    const medical: B2BMemberTelemetry['medical'] =
+      isNew && ar < 0.35 ? { status: 'FALTANTE', source: 'ERP' }
+        : ar < 0.08 ? { status: 'VENCIDO', source: 'ERP', expiresAt: isoDaysAgo(between(1, 90)) }
+        : ar < 0.16 ? { status: 'POR_VENCER', source: 'ERP', expiresAt: isoDaysAgo(-between(1, 30)) }
+        : { status: 'VIGENTE', source: 'ERP', expiresAt: isoDaysAgo(-between(31, 360)) };
+
     out.push({
       userId: `usr_${String(i + 1).padStart(4, '0')}`,
       gravlUserId: `gr_${(0x9f000 + i * 7919).toString(36)}`,
@@ -264,6 +272,7 @@ function generateMembers(): B2BMemberTelemetry[] {
       paymentStatus,
       cancelIntent,
       planId,
+      medical,
       fullName,
       locationId,
       joinedAt: isoDaysAgo(tenureDays),
@@ -555,3 +564,28 @@ export const formCheckInbox: FormCheck[] = [
   { id: 'fc2', clientName: 'Valentina Fernández', exercise: 'Hip thrust', load: '120 kg × 8', submittedAt: isoMinAgo(60 * 5), note: 'PR, ¿la profundidad está bien?' },
   { id: 'fc3', clientName: 'Bautista Ruiz', exercise: 'Sentadilla', load: '110 kg × 5', submittedAt: isoMinAgo(60 * 20), note: 'Siento la rodilla izquierda.' },
 ];
+
+// ─── Pasadas por el molinete (hoy) ───────────────────────────────
+// Lo que informa el control de acceso del gimnasio. La decisión la calcula GRAVL
+// con accessDecision() y se le devuelve al molinete/carnet.
+export interface AccessEvent {
+  id: string;
+  userId: string;
+  memberName: string;
+  locationId: string;
+  at: string;
+}
+
+function generateAccessEvents(): AccessEvent[] {
+  const rng = seededRandom(777);
+  const out: AccessEvent[] = [];
+  for (let i = 0; i < 420; i++) {
+    const m = members[Math.floor(rng() * members.length)];
+    // 85% entra a su sede; el resto a otra de la red.
+    const locationId = rng() < 0.85 ? m.locationId : locations[Math.floor(rng() * locations.length)].id;
+    out.push({ id: `acc_${i}`, userId: m.userId, memberName: m.fullName, locationId, at: isoMinAgo(Math.floor(rng() * 12 * 60)) });
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+export const accessEventsToday: AccessEvent[] = generateAccessEvents();

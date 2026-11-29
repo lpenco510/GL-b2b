@@ -4,7 +4,7 @@ import React from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Activity, Download, Flame, MapPin, PhoneCall, Users } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
-import { useDeal, useTenant } from '@/components/layout/useTenant';
+import { useBranding, useDeal } from '@/components/layout/useTenant';
 import { locationById, locations, membersInScope, networkSize, organization, retentionCohorts, scopeStats } from '@gravl/mock-data';
 import { fmtInt, fmtPct } from '@gravl/domain';
 import { Badge, Button, Card, CardHeader, KpiTile, PageHeader, ProgressBar, cn } from '@gravl/ui';
@@ -107,16 +107,16 @@ function SedesRanking() {
 export default function DashboardPage() {
   const { selectedLocationId, addToast } = useApp();
   const deal = useDeal();
-  const tenant = useTenant();
+  const brand = useBranding();
   const stats = scopeStats(selectedLocationId, deal);
-  const scopeName = selectedLocationId === 'all' ? `Piloto · ${stats.locationsCount} de ${networkSize.label}` : locationById(selectedLocationId)?.name;
+  const scopeName = selectedLocationId === 'all' ? brand.customized ? `Piloto · ${stats.locationsCount} sedes` : `Piloto · ${stats.locationsCount} de ${networkSize.label}` : locationById(selectedLocationId)?.name;
   const m3 = retentionCohorts[3];
   const chartData = retentionCohorts.slice(0, 7).map((c) => ({ month: c.month, con: c.withGravl, sin: Math.round((c.withGravl + c.withoutGravl * 2) / 3) }));
 
   return (
     <div className="gravl-stagger space-y-6">
       <PageHeader
-        eyebrow={`${tenant.name} · ${scopeName}`}
+        eyebrow={`${brand.name} · ${scopeName}`}
         title={
           <>
             Command Center<span className="text-gravl-text-muted">.</span>
@@ -159,7 +159,7 @@ export default function DashboardPage() {
           delta={`${fmtPct((stats.total / organization.totalGymMembers) * 100)} de los socios del piloto`}
           deltaDirection="none"
           icon={Users}
-          source="vínculos carnet SportClub ↔ cuenta GRAVL"
+          source={`vínculos carnet ${brand.name} ↔ cuenta GRAVL`}
           spark={[1200, 1650, 2100, 2480, 2900, 3250, stats.total]}
         />
         <KpiTile
