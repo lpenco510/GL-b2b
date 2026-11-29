@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
+import { useRole } from '@/components/layout/useTenant';
 import { locations } from '@gravl/mock-data';
 import { fmtInt } from '@gravl/domain';
 import { busyRate, equipmentHint, ZONES, zoneMeta } from '@/components/equipment/zones';
@@ -29,7 +30,9 @@ const SOURCES = [
 
 export default function EquipmentPage() {
   const { selectedLocationId, setSelectedLocationId, getMachineStatus, setMachineStatus, addToast } = useApp();
-  const location = locations.find((l) => l.id === selectedLocationId) ?? locations[0];
+  const { can, locationId: lockedSede } = useRole();
+  const canEdit = can('equipment.edit');
+  const location = locations.find((l) => l.id === (lockedSede ?? selectedLocationId)) ?? locations[0];
   const [zone, setZone] = useState<EquipmentZone | 'ALL'>('ALL');
   const machines = location.equipmentProfile.machines;
   const rows = machines
@@ -65,6 +68,7 @@ export default function EquipmentPage() {
         }
         description="GRAVL arma cada rutina con lo que hay en cada sede. Acá mantenés ese inventario y ves qué máquinas faltan, según lo que tus socios registran."
         actions={
+          lockedSede ? undefined : (
           <label className="relative flex items-center gap-2 rounded-xl border border-gravl-line bg-gravl-card py-2 pl-3 pr-2 transition-colors hover:border-gravl-text/25">
             <MapPin size={14} className="text-gravl-text-muted" aria-hidden />
             <span className="sr-only">Sede</span>
@@ -75,6 +79,7 @@ export default function EquipmentPage() {
             </select>
             <ChevronDown size={14} className="pointer-events-none absolute right-2 text-gravl-text-muted" aria-hidden />
           </label>
+          )
         }
       />
 
@@ -162,9 +167,17 @@ export default function EquipmentPage() {
                     </td>
                     <td className="px-3 py-3"><Badge tone={hint.tone}>{hint.label}</Badge></td>
                     <td className="px-5 py-3 text-right">
-                      <Button size="sm" variant={status === 'OPERATIONAL' ? 'ghost' : 'success'} icon={Wrench} onClick={() => toggle(m)}>
-                        {status === 'OPERATIONAL' ? 'Sacar de servicio' : 'Restaurar'}
-                      </Button>
+                      {canEdit ? (
+                        <Button size="sm" variant={status === 'OPERATIONAL' ? 'ghost' : 'success'} icon={Wrench} onClick={() => toggle(m)}>
+                          {status === 'OPERATIONAL' ? 'Sacar de servicio' : 'Restaurar'}
+                        </Button>
+                      ) : status === 'OPERATIONAL' ? (
+                        <Button size="sm" variant="ghost" icon={Wrench} onClick={() => addToast(`Falla de ${m.name} reportada al gerente de ${location.shortName}.`, 'info')}>
+                          Reportar falla
+                        </Button>
+                      ) : (
+                        <Badge tone="amber">En mantenimiento</Badge>
+                      )}
                     </td>
                   </tr>
                 );

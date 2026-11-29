@@ -1,6 +1,6 @@
-# 10 · Qué necesita un gimnasio para funcionar y qué parte hace GRAVL
+# Qué necesita un gimnasio para funcionar y qué parte hace GRAVL
 
-> La regla: **GRAVL no reemplaza el sistema de gestión del gimnasio** (cobro, molinete, facturación). Se integra con ese sistema y agrega lo que ese sistema no tiene: entrenamiento, retención basada en uso real, comunidad y equipamiento.
+> La regla: **si el gimnasio ya tiene sistema (SportClub), GRAVL se integra y no duplica nada. Si no tiene, GRAVL puede proveer esas capas.** Ver [capas.md](capas.md).
 
 ## 1. Cómo opera SportClub hoy (lo que se puede ver en público)
 
@@ -18,14 +18,14 @@ Estado: **Hecho** = está en la demo y la regla es real · **Demo** = pantalla l
 
 | Necesidad del gimnasio | ¿Quién la resuelve? | En GRAVL | Estado |
 | --- | --- | --- | --- |
-| Alta y baja de socios, planes | Sistema de gestión | Se lee el plan y la sede | Integración |
-| Cobro, débito, morosidad | Sistema de gestión | Se lee el estado del pago; la cuota impaga bloquea el acceso y frena los nudges | Integración |
-| Facturación electrónica (CAE) | Sistema de gestión | No se toca | — |
+| Alta y baja de socios, planes | Su sistema, o GRAVL (capa 1) | Se lee el plan y la sede | Integrar: Demo · GRAVL: Roadmap |
+| Cobro, débito, morosidad | Su sistema, o GRAVL vía procesador (capa 2) | Se lee el estado del pago; la cuota impaga bloquea el acceso y frena los nudges | Integrar: Demo · GRAVL: Roadmap |
+| Facturación electrónica (CAE) | Su sistema, o GRAVL vía proveedor (capa 2) | SportClub: no aplica | Roadmap |
 | **Apto médico** | Sistema de gestión (lo guarda) | **Solo se lee el estado** (vigente / por vencer / vencido / falta) y la fecha. GRAVL nunca recibe el certificado | Hecho (regla) · Integración (dato) |
 | **Habilitación para el QR** | Molinete + sistema de gestión | `accessDecision`: apto + cuota + plan↔sede, con motivo; panel **Accesos & apto** | Hecho (regla) · Demo (panel) |
 | Aviso de apto por vencer | — (hoy nadie lo hace bien) | Lista de socios con apto a menos de 30 días para recordarles por push | Demo |
 | Uso de sedes con cargo extra | Sistema de gestión | Se marca en la decisión de acceso | Hecho |
-| Reservas de clases | Sistema de gestión | Fuera de alcance (GRAVL es fuerza, no clases) | — |
+| Reservas de clases | Su sistema, o GRAVL (capa 2) | SportClub: no aplica | Roadmap |
 | Retención basada en uso real | — | Riesgo de baja por entrenamientos, intención de baja, cuotas en riesgo | Demo |
 | Contactar o no al socio inactivo | — | Política por plan (abono fijo: no se reactiva; base + uso: sí) | Hecho |
 | Entrenamiento personalizado | Profes (a mano) | La app GRAVL con el equipamiento de cada sede | Hecho (app) |
@@ -34,13 +34,13 @@ Estado: **Hecho** = está en la demo y la regla es real · **Demo** = pantalla l
 | Comunidad y retos | Redes sociales | Retos y ranking con consentimiento | Demo |
 | Convenios corporativos | Comercial | Panel de Empresas agregado (k ≥ 5) | Demo |
 | Marca del gimnasio en la app | — | Logo, color y bienvenida configurables | Demo |
-| Roles (Dirección, Gerente, Recepción) | — | Definidos en el esquema; falta el login por usuario | Roadmap |
+| Roles (Dirección, Gerente, Recepción) | — | Permisos por rol, equipo, "Ver como" y "Validar socio" para Recepción; falta el login por usuario | Demo |
 
-## 3. Lo que no hacemos a propósito
+## 3. Para SportClub, a propósito no
 
-- **No cobramos al socio ni facturamos.** Competir con el sistema de gestión hace la venta más lenta y más riesgosa.
+- **No cobramos, no facturamos, no reservamos clases y no generamos el QR.** Ya lo tienen: duplicarlo vuelve la venta más lenta y más riesgosa. Esas capas sirven para gimnasios que no las tienen.
 - **No guardamos el certificado médico.** Es dato de salud: con el estado y la fecha alcanza.
-- **No decidimos el acceso en el molinete al principio.** Primero mostramos la habilitación en el panel; consultar `POST /access/check` desde el molinete se hace en una segunda etapa, cuando el sistema de gestión lo permita.
+- **No decidimos el acceso en el molinete al principio.** Primero mostramos la habilitación en el panel; consultar `POST /access/check` desde el molinete se hace en una segunda etapa, cuando su sistema lo permita.
 
 ## 4. Preguntas para validar con SportClub
 

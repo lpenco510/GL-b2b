@@ -25,4 +25,4 @@ El prospecto abre el link, pone la contraseña y ve todo el portal con su logo, 
 ## Durante la reunión
 - Abrí el link vos mismo antes de empezar para confirmar que el logo se ve bien en modo claro y oscuro.
 - Si el logo es blanco, buscá una versión en color: el portal lo muestra sobre fondo claro.
-- Recorrido sugerido en [01-proceso-comercial.md](01-proceso-comercial.md) §4.
+- Recorrido sugerido en [proceso.md](proceso.md) §4.

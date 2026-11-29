@@ -111,3 +111,47 @@ test('demo de prospecto: ida y vuelta, y descarta lo inválido', () => {
   assert.equal(p.logoUrl, undefined);
   assert.equal(decodePreset('basura'), null);
 });
+
+// ─── Capas y roles ─────────────────────────────────────────────
+import { recommendModules, validateModules, deliverablesFor, type DiscoveryAnswers } from './modules.ts';
+import { can, canVisit } from './roles.ts';
+
+const bigChain: DiscoveryAnswers = {
+  hasManagementSystem: true, hasAccessControl: true, requiresMedical: true, hasRecurringBilling: true,
+  needsInvoicing: true, hasInvoicing: true, offersClasses: true, hasBookings: true,
+};
+const smallGym: DiscoveryAnswers = {
+  hasManagementSystem: false, hasAccessControl: false, requiresMedical: true, hasRecurringBilling: false,
+  needsInvoicing: true, hasInvoicing: false, offersClasses: false, hasBookings: false,
+};
+
+test('capas: una cadena grande integra todo lo que ya tiene', () => {
+  const cfg = recommendModules(bigChain);
+  assert.equal(cfg.MEMBERS, 'INTEGRATED');
+  assert.equal(cfg.ACCESS, 'INTEGRATED');
+  assert.equal(cfg.TRAINING, 'GRAVL');
+  assert.deepEqual(validateModules(cfg), []);
+});
+
+test('capas: un gimnasio sin sistema recibe las capas de GRAVL y sin reservas', () => {
+  const cfg = recommendModules(smallGym);
+  assert.equal(cfg.MEMBERS, 'GRAVL');
+  assert.equal(cfg.ACCESS, 'GRAVL');
+  assert.equal(cfg.INVOICING, 'GRAVL');
+  assert.equal(cfg.BOOKINGS, 'OFF');
+  assert.ok(deliverablesFor(cfg).some((d) => d.module.id === 'ACCESS' && d.items.some((i) => i.includes('Carnet QR'))));
+});
+
+test('capas: facturar sin cobros es una configuración inválida', () => {
+  const cfg = { ...recommendModules(smallGym), BILLING: 'OFF' as const };
+  assert.ok(validateModules(cfg).some((e) => e.includes('Cobros')));
+});
+
+test('roles: recepción valida socios pero no ve socios en riesgo ni el acuerdo', () => {
+  assert.equal(can('RECEPCION', 'access.lookup'), true);
+  assert.equal(canVisit('RECEPCION', '/retention'), false);
+  assert.equal(canVisit('RECEPCION', '/plan'), false);
+  assert.equal(canVisit('GERENTE_SEDE', '/plan'), false);
+  assert.equal(canVisit('DIRECCION', '/settings'), true);
+  assert.equal(canVisit('RECEPCION', '/demo'), true);
+});

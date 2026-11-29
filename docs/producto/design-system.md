@@ -1,4 +1,4 @@
-# 06 · Design system
+# Design system
 
 - **Tokens** en `packages/ui/src/tokens.css` (`@theme`), compartidos por portal y consola: `gravl-canvas/surface/card`, `gravl-volt` (marca), `cyan`, `emerald`, `amber`, `crimson`, `violet`, y textos `gravl-text/-secondary/-muted`. Usá las clases (`bg-gravl-volt`, `text-gravl-text-muted`) en vez de hex sueltos.
 - **Regla de oro de Tailwind v4:** todo CSS propio va dentro de `@layer base` o `@layer components`. Una regla fuera de capa le gana a cualquier utilidad; el viejo reset `* { padding: 0 }` anulaba todos los `p-*`/`pl-*` (por eso el sidebar tapaba el contenido).

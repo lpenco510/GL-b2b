@@ -8,3 +8,5 @@ export * from './engagement';
 export * from './format';
 export * from './access';
 export * from './prospect';
+export * from './modules';
+export * from './roles';

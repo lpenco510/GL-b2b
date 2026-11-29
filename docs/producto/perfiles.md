@@ -1,4 +1,4 @@
-# 00 · Quién es quién (en una página)
+# Quién es quién (en una página)
 
 Hay **dos ejes** que se suelen mezclar: *quién usa el sistema* y *qué tipo de cliente es*.
 
@@ -12,13 +12,15 @@ Hay **dos ejes** que se suelen mezclar: *quién usa el sistema* y *qué tipo de 
 
 Son tres puertas distintas, con logins distintos. Nadie entra por la puerta de otro.
 
-Dentro del partner hay roles (a definir con cada cliente):
+Dentro del partner hay roles. **Ya están en la demo**: arriba a la derecha, "Ver como".
 
-| Rol dentro de SportClub | Alcance |
-| --- | --- |
-| Dirección / casa central | Todas las sedes, acuerdo y facturación |
-| Gerente de sede | Solo su sede: socios, equipamiento, retos |
-| Profe de sala | Lista del día: socios nuevos, PRs y bajas a atender (futuro) |
+| Rol | Alcance | Entra a |
+| --- | --- | --- |
+| **Dirección** | Todas las sedes, acuerdo, marca y equipo | Command Center |
+| **Gerente de sede** | Solo su sede: socios, accesos, equipamiento, retos. No ve el acuerdo ni otras sedes | Command Center de su sede |
+| **Recepción** | Su sede: validar socios en el ingreso y ver el molinete. Puede reportar una máquina rota | Accesos & apto |
+
+La tabla completa de permisos está en el portal, en Configuración, y en código en `packages/domain/src/roles.ts`. En producción la aplica la Partner API: el portal solo oculta lo que el rol no puede ver.
 
 ## Eje 2 · Qué tipo de cliente es el partner
 

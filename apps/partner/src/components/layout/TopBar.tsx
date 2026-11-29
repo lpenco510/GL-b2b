@@ -9,10 +9,11 @@ import { fmtRelative } from '@gravl/domain';
 import { cn, tint } from '@gravl/ui';
 import { LiveDot, ThemeToggle } from '@gravl/ui';
 import type { AlertSeverity } from '@gravl/domain';
-import { useDeal, useVertical } from './useTenant';
+import { useDeal, useRole, useVertical } from './useTenant';
+import RoleSwitcher from './RoleSwitcher';
 import { PartnerLogo } from './PartnerMark';
 import { verticalMeta } from './nav';
-import { AlertTriangle, Bell, CheckCircle2, ChevronDown, Info, LogOut, MapPin, Menu, Search, Siren } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle2, ChevronDown, Info, Lock, LogOut, MapPin, Menu, Search, Siren } from 'lucide-react';
 
 const severityStyle: Record<AlertSeverity, { icon: typeof Info; color: string }> = {
   critical: { icon: Siren, color: 'var(--color-gravl-crimson)' },
@@ -119,9 +120,11 @@ export default function TopBar() {
   const stats = scopeStats(selectedLocationId, deal);
   const meta = verticalMeta[vertical];
   const regions = [...new Set(locations.map((l) => l.region ?? 'Otras'))];
+  const { locationId: lockedLocation, def: roleDef } = useRole();
+  const lockedName = locations.find((l) => l.id === lockedLocation);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-gravl-line bg-gravl-canvas/80 px-4 backdrop-blur-xl sm:px-6 xl:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-1.5 sm:gap-3 border-b border-gravl-line bg-gravl-canvas/80 px-4 backdrop-blur-xl sm:px-6 xl:px-8">
       <button
         onClick={() => setMobileNavOpen(true)}
         aria-label="Abrir menú"
@@ -130,18 +133,24 @@ export default function TopBar() {
         <Menu size={18} />
       </button>
 
-      <PartnerLogo height={18} className="hidden shrink-0 sm:inline-flex" />
+      <span className="hidden shrink-0 sm:inline-flex"><PartnerLogo height={18} /></span>
       <span className="hidden h-6 w-px bg-gravl-line sm:block" aria-hidden />
 
       {vertical === 'GYM_CHAIN' ? (
         <div className="flex min-w-0 items-center gap-3">
+          {lockedName ? (
+            <span className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-gravl-line bg-gravl-card px-3 py-1.5 text-[13px] font-semibold text-gravl-text" title={`${roleDef.name}: tu alcance es solo esta sede`}>
+              <Lock size={13} className="text-gravl-text-muted" aria-hidden />
+              <span className="max-w-[96px] truncate sm:max-w-none">{lockedName.shortName}<span className="hidden sm:inline"> · {lockedName.tier}</span></span>
+            </span>
+          ) : (
           <label className="relative flex items-center gap-2 rounded-xl border border-gravl-line bg-gravl-card py-1.5 pl-3 pr-2 transition-colors duration-200 focus-within:border-gravl-text/40 hover:border-gravl-text/25">
             <MapPin size={14} className="shrink-0 text-gravl-text-muted" aria-hidden />
             <span className="sr-only">Sede</span>
             <select
               value={selectedLocationId}
               onChange={(e) => setSelectedLocationId(e.target.value)}
-              className="min-w-0 appearance-none bg-transparent pr-5 text-[13px] font-semibold text-gravl-text focus:outline-none"
+              className="w-[92px] min-w-0 appearance-none truncate bg-transparent pr-5 text-[13px] font-semibold text-gravl-text focus:outline-none sm:w-auto"
             >
               <option value="all">Todo el piloto · {locations.length} sedes</option>
               {regions.map((r) => (
@@ -156,8 +165,9 @@ export default function TopBar() {
             </select>
             <ChevronDown size={13} className="pointer-events-none absolute right-2 text-gravl-text-muted" aria-hidden />
           </label>
+          )}
 
-          <div className="hidden items-center gap-2 text-[13px] text-gravl-text-secondary md:flex" title="Socios con una sesión de GRAVL abierta en este momento">
+          <div className="hidden min-w-0 items-center gap-2 text-[13px] text-gravl-text-secondary xl:flex" title="Socios con una sesión de GRAVL abierta en este momento">
             <LiveDot />
             <span className="whitespace-nowrap">
               <span className="tabular-nums font-semibold text-gravl-text">{stats.liveNow}</span> entrenando con GRAVL ahora
@@ -173,9 +183,11 @@ export default function TopBar() {
 
       <div className="flex-1" />
 
-      <span className="hidden shrink-0 whitespace-nowrap rounded-md bg-gravl-ink px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-gravl-lime xl:inline dark:bg-gravl-lime dark:text-gravl-ink" title="Todos los números de esta demo son simulados">
+      <span className="hidden shrink-0 whitespace-nowrap rounded-md bg-gravl-ink px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-gravl-lime 2xl:inline dark:bg-gravl-lime dark:text-gravl-ink" title="Todos los números de esta demo son simulados">
         Demo · datos simulados
       </span>
+
+      {vertical === 'GYM_CHAIN' && <RoleSwitcher />}
 
       <button
         onClick={() => setCommandOpen(true)}
@@ -187,7 +199,7 @@ export default function TopBar() {
         <span className="kbd hidden md:inline">⌘K</span>
       </button>
 
-      <ThemeToggle />
+      <div className="hidden sm:block"><ThemeToggle /></div>
       <NotificationsMenu />
       <form action="/api/auth/logout" method="post">
         <button type="submit" aria-label="Cerrar sesión" title="Cerrar sesión" className="flex h-9 w-9 items-center justify-center rounded-xl text-gravl-text-secondary transition-colors hover:bg-gravl-text/[0.06] hover:text-gravl-text">

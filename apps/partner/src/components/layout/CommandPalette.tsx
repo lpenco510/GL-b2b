@@ -7,8 +7,8 @@ import { useApp } from '@/context/AppContext';
 import { members, locationName } from '@gravl/mock-data';
 import { cn } from '@gravl/ui';
 import { Avatar } from '@gravl/ui';
-import { allNavItems, verticalMeta } from './nav';
-import { tenantForVertical } from './useTenant';
+import { allNavItems, verticalMeta, visibleNav } from './nav';
+import { tenantForVertical, useModules, useRole, useTenant } from './useTenant';
 import type { VerticalType } from '@gravl/domain';
 import { CornerDownLeft, Plus, Search, Send, Smartphone, type LucideIcon } from 'lucide-react';
 
@@ -31,6 +31,14 @@ export default function CommandPalette() {
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const tenant = useTenant();
+  const { role, can, locationId } = useRole();
+  const { config: modules } = useModules();
+  // Dirección puede recorrer todos los workspaces de la demo; el resto, solo lo que su rol ve.
+  const navItems = useMemo(
+    () => (role === 'DIRECCION' ? allNavItems : visibleNav(tenant.vertical, role, modules).flatMap((g) => g.items.map((i) => ({ ...i, vertical: tenant.vertical })))),
+    [role, tenant.vertical, modules],
+  );
 
   // Atajo global ⌘K / Ctrl+K
   useEffect(() => {
@@ -57,12 +65,12 @@ export default function CommandPalette() {
 
   const entries = useMemo<Entry[]>(() => {
     const q = normalize(query.trim());
-    const actions: Entry[] = [
+    const actions: Entry[] = ([
       { id: 'a-nudge', group: 'Acciones', label: 'Enviar nudges a socios en riesgo', hint: 'Retención', icon: Send, run: () => go('/retention?segment=AT_RISK', 'GYM_CHAIN') },
       { id: 'a-challenge', group: 'Acciones', label: 'Crear un reto nuevo', hint: 'Comunidad', icon: Plus, run: () => go('/community?new=1') },
       { id: 'a-preview', group: 'Acciones', label: 'Abrir preview de la app del socio', icon: Smartphone, run: () => setMobilePreviewOpen(true) },
-    ];
-    const pages: Entry[] = allNavItems.map((n) => ({
+    ] satisfies Entry[]).filter((a) => (a.id === 'a-nudge' ? can('members.contact') : a.id === 'a-challenge' ? can('community.manage') : true));
+    const pages: Entry[] = navItems.map((n) => ({
       id: `p-${n.href}`,
       group: 'Módulos',
       label: n.label,
@@ -74,10 +82,12 @@ export default function CommandPalette() {
 
     const out = [
       ...actions.filter((a) => match(a)),
-      ...pages.filter((p) => match(p, allNavItems.find((n) => `p-${n.href}` === p.id)?.keywords)),
+      ...pages.filter((p) => match(p, navItems.find((n) => `p-${n.href}` === p.id)?.keywords)),
     ];
-    if (q.length >= 2) {
-      const found = members.filter((m) => normalize(m.fullName).includes(q)).slice(0, 6);
+    const memberHref = (id: string, name: string) =>
+      can('members.view') ? `/retention?member=${id}` : can('access.lookup') ? `/access?q=${encodeURIComponent(name)}` : null;
+    if (q.length >= 2 && (can('members.view') || can('access.lookup'))) {
+      const found = members.filter((m) => (!locationId || m.locationId === locationId) && normalize(m.fullName).includes(q)).slice(0, 6);
       out.push(
         ...found.map<Entry>((m) => ({
           id: `m-${m.userId}`,
@@ -85,14 +95,14 @@ export default function CommandPalette() {
           label: m.fullName,
           hint: `${locationName(m.locationId)} · SS ${m.strengthScore}`,
           avatar: m.fullName,
-          run: () => go(`/retention?member=${m.userId}`, 'GYM_CHAIN'),
+          run: () => go(memberHref(m.userId, m.fullName)!, 'GYM_CHAIN'),
         })),
       );
     }
     return out;
     // go/setMobilePreviewOpen son estables a efectos de la búsqueda
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, navItems, locationId]);
 
   useEffect(() => {
     if (commandOpen) requestAnimationFrame(() => inputRef.current?.focus());

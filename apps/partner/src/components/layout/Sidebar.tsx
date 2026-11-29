@@ -6,9 +6,9 @@ import { usePathname } from 'next/navigation';
 import { useApp } from '@/context/AppContext';
 import { accessStats, demoTenants, formCheckInbox, locations, membersInScope, scopeStats } from '@gravl/mock-data';
 import { nudgeDecisionFor } from '@gravl/domain';
-import { GravlIcon, GravlWordmark, cn } from '@gravl/ui';
-import { navByVertical, verticalMeta } from './nav';
-import { useBranding, useSwitchTenant, useTenant } from './useTenant';
+import { GravlIcon, GravlWordmark, ThemeToggle, cn } from '@gravl/ui';
+import { visibleNav, verticalMeta } from './nav';
+import { useBranding, useModules, useRole, useSwitchTenant, useTenant } from './useTenant';
 import { PartnerIso } from './PartnerMark';
 import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Smartphone, X } from 'lucide-react';
 
@@ -91,6 +91,9 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
   const { selectedLocationId, getMachineStatus, nudgedAt, mobilePreviewOpen, setMobilePreviewOpen } = useApp();
   const pathname = usePathname();
   const tenant = useTenant();
+  const { role } = useRole();
+  const { config: modules } = useModules();
+  const groups = useMemo(() => visibleNav(tenant.vertical, role, modules), [tenant.vertical, role, modules]);
 
   const badges = useMemo(() => {
     const stats = scopeStats(selectedLocationId, tenant.deal);
@@ -124,7 +127,7 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
       </div>
 
       <nav aria-label="Módulos" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-        {navByVertical[tenant.vertical].map((group) => (
+        {groups.map((group) => (
           <div key={group.label} className="space-y-0.5">
             {!collapsed && <p className="gravl-label px-3 pb-1.5">{group.label}</p>}
             {group.items.map((item) => {
@@ -180,6 +183,11 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
           <Smartphone size={18} aria-hidden />
           {!collapsed && <span className="flex-1 text-left">Ver la app del socio</span>}
         </button>
+        {onNavigate && (
+          <div className="mt-1 flex items-center justify-between px-3 text-[14px] font-medium text-gravl-text-secondary sm:hidden">
+            Modo claro / oscuro <ThemeToggle />
+          </div>
+        )}
       </div>
     </>
   );
