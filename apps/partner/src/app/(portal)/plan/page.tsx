@@ -151,7 +151,7 @@ function RoiSimulator() {
             </div>
             <div className="flex items-center justify-between border-t border-gravl-text/[0.06] pt-3">
               <span className="text-xs font-semibold text-gravl-text-secondary">Beneficio neto anual</span>
-              <span className={cn('tabular-nums text-lg font-black', r.net >= 0 ? 'text-gravl-volt' : 'text-rose-400')}>
+              <span className={cn('tabular-nums text-lg font-black', r.net >= 0 ? 'text-gravl-volt' : 'text-gravl-crimson')}>
                 {r.net >= 0 ? '+' : ''}
                 {fmtUsd(r.net)}
               </span>

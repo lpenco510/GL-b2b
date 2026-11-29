@@ -137,7 +137,7 @@ export function churnFactors(m: B2BMemberTelemetry, daysInactive: number): { lab
   if (daysInactive >= 14) out.push({ label: `${daysInactive} días sin entrenar`, weight: 'alto' });
   else if (daysInactive >= 5) out.push({ label: `${daysInactive} días sin entrenar`, weight: 'medio' });
   if (m.currentStreakWeeks === 0) out.push({ label: 'Perdió su racha semanal', weight: 'medio' });
-  if (m.strengthScoreDelta30d < 0) out.push({ label: `Strength Score ${m.strengthScoreDelta30d} pts en 30 días`, weight: 'medio' });
+  if (m.consents.includes('PERFORMANCE') && m.strengthScoreDelta30d < 0) out.push({ label: `Strength Score ${m.strengthScoreDelta30d} pts en 30 días`, weight: 'medio' });
   if (isNewJoinerAtRisk(m)) out.push({ label: `Solo ${m.workoutsFirst30Days} sesiones en su primer mes`, weight: 'alto' });
   if (m.workoutsLast30Days >= 12) out.push({ label: `${m.workoutsLast30Days} sesiones en 30 días`, weight: 'bajo' });
   if (!out.length) out.push({ label: 'Patrón de asistencia estable', weight: 'bajo' });

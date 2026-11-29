@@ -155,7 +155,7 @@ export function Drawer({
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : 'Detalle'}
         tabIndex={-1}
-        className="absolute right-0 top-0 flex h-full w-full animate-slide-in-right flex-col border-l border-gravl-text/[0.1] bg-[#0C1017]/97 shadow-2xl backdrop-blur-xl"
+        className="absolute right-0 top-0 flex h-full w-full animate-slide-in-right flex-col border-l border-gravl-line bg-gravl-surface shadow-[-24px_0_60px_-30px_rgba(8,14,24,0.35)]"
         style={{ maxWidth: width }}
       >
         <div className="flex items-start justify-between gap-4 border-b border-gravl-text/[0.07] px-6 py-5">
