@@ -41,6 +41,11 @@ export function tenantForVertical(v: VerticalType) {
   return demoTenants.find((t) => t.vertical === v) ?? demoTenants[0];
 }
 
+function initials(name: string) {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return ((w[0]?.[0] ?? '') + (w[1]?.[0] ?? w[0]?.[1] ?? '')).toUpperCase();
+}
+
 /** Marca efectiva del partner: valores por defecto + lo editado en Configuración. */
 export function useBranding() {
   const tenant = useTenant();
@@ -49,7 +54,7 @@ export function useBranding() {
   return {
     tenantId: tenant.id,
     name: o.name || tenant.name,
-    shortName: tenant.shortName,
+    shortName: o.name ? initials(o.name) : tenant.shortName,
     logoUrl: o.logoUrl ?? tenant.branding.logoUrl,
     isoUrl: o.isoUrl ?? tenant.branding.isoUrl,
     brandColor: o.brandColor || tenant.branding.brandColor,

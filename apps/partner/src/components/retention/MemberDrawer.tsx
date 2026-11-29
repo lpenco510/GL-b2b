@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { locationName, nudgeTemplates } from '@gravl/mock-data';
-import { churnFactors, memberWeeklyHistory } from '@gravl/mock-data';
+import { churnFactors, memberAccess, memberWeeklyHistory } from '@gravl/mock-data';
 import { daysSince, fmtDate, fmtRelative } from '@gravl/domain';
 import { cn } from '@gravl/ui';
 import { Avatar, Badge, Button, ProgressBar } from '@gravl/ui';
@@ -12,7 +12,7 @@ import type { B2BMemberTelemetry } from '@gravl/domain';
 import NudgeComposer from './NudgeComposer';
 import { StatusBadge, riskColor } from './memberUi';
 import { Check, Flame, Link2, Lock, PhoneCall, Send, ShieldCheck, X } from 'lucide-react';
-import { NEVER_SHARED, cancelIntentLabel, consentLabel, nudgeDecisionFor, policyFor, type ConsentScope } from '@gravl/domain';
+import { NEVER_SHARED, cancelIntentLabel, consentLabel, denyReasonLabel, medicalStatusLabel, nudgeDecisionFor, policyFor, type ConsentScope } from '@gravl/domain';
 import { useDeal } from '@/components/layout/useTenant';
 
 export default function MemberDrawer({ member, onClose }: { member: B2BMemberTelemetry | null; onClose: () => void }) {
@@ -98,6 +98,20 @@ export default function MemberDrawer({ member, onClose }: { member: B2BMemberTel
               {staff ? 'Tu acuerdo deriva estos casos a recepción con una oferta (congelar o plan menor).' : 'Se envía un push de retención.'}
             </p>
           )}
+
+          {(() => {
+            const acc = memberAccess(m);
+            return (
+              <div className={`flex items-start gap-3 rounded-xl px-3 py-2.5 text-[13px] ${acc.allowed ? 'bg-gravl-emerald/[0.07]' : 'bg-gravl-crimson/[0.07]'}`}>
+                <span className={`mt-0.5 font-semibold ${acc.allowed ? 'text-gravl-emerald' : 'text-gravl-crimson'}`}>{acc.allowed ? 'Habilitado para entrar' : 'No puede entrar'}</span>
+                <span className="text-gravl-text-secondary">
+                  Apto: {medicalStatusLabel[m.medical.status].toLowerCase()}
+                  {m.medical.expiresAt ? ` (${fmtDate(m.medical.expiresAt)})` : ''}
+                  {acc.reasons.length > 0 && ` · ${acc.reasons.map((r) => denyReasonLabel[r]).join(', ')}`}
+                </span>
+              </div>
+            );
+          })()}
 
           <section aria-label="Riesgo de baja">
             <div className="mb-2 flex items-end justify-between">

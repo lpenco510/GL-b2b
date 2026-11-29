@@ -6,6 +6,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   QrCode,
+  ScanLine,
   Settings,
   Trophy,
   type LucideIcon,
@@ -17,7 +18,7 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   /** Clave para badges dinámicos que calcula el Sidebar. */
-  badgeKey?: 'live' | 'atRisk' | 'maintenance' | 'formChecks';
+  badgeKey?: 'live' | 'atRisk' | 'maintenance' | 'formChecks' | 'blocked';
   keywords?: string;
 }
 
@@ -39,6 +40,7 @@ export const navByVertical: Record<VerticalType, NavGroup[]> = {
       items: [
         { href: '/dashboard', label: 'Command Center', icon: LayoutDashboard, badgeKey: 'live', keywords: 'inicio dashboard kpi' },
         { href: '/retention', label: 'Socios', icon: Flame, badgeKey: 'atRisk', keywords: 'churn socios riesgo push' },
+        { href: '/access', label: 'Accesos & apto', icon: ScanLine, badgeKey: 'blocked', keywords: 'molinete qr carnet apto médico habilitación cuota' },
         { href: '/locations-equipment', label: 'Equipamiento', icon: Dumbbell, badgeKey: 'maintenance', keywords: 'máquinas mantenimiento sedes ocupada series' },
       ],
     },
@@ -74,7 +76,7 @@ export function verticalForPath(pathname: string | null): VerticalType | null {
   if (!pathname) return null;
   if (pathname.startsWith('/corporate')) return 'CORPORATE_WELLNESS';
   if (pathname.startsWith('/coach')) return 'COACH_STUDIO';
-  if (['/dashboard', '/retention', '/locations-equipment'].some((p) => pathname.startsWith(p))) return 'GYM_CHAIN';
+  if (['/dashboard', '/retention', '/access', '/locations-equipment'].some((p) => pathname.startsWith(p))) return 'GYM_CHAIN';
   return null;
 }
 

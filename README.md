@@ -33,8 +33,14 @@ Las contraseñas se cambian en Vercel → proyecto → Settings → Environment 
 4. [`docs/04-identidad-y-datos.md`](docs/04-identidad-y-datos.md): la cuenta es del socio; cómo se vincula con la app actual.
 5. [`docs/05-roadmap.md`](docs/05-roadmap.md): próximas versiones y **preguntas abiertas**.
 6. [`docs/06-design-system.md`](docs/06-design-system.md): reglas visuales de GRAVL.
-8. [`docs/08-seguridad.md`](docs/08-seguridad.md): cómo está protegido y qué falta para producción.
 7. [`docs/07-integracion-gravl.md`](docs/07-integracion-gravl.md): qué se conecta hoy con la API de GRAVL y qué hay que pedir.
+8. [`docs/08-seguridad.md`](docs/08-seguridad.md): cómo está protegido y qué falta para producción.
+9. [`docs/09-conexion-datos-reales.md`](docs/09-conexion-datos-reales.md): **el plan para pasar de datos simulados a producción** (qué pedirle a GRAVL, decisiones, fases).
+10. [`docs/10-funcionalidades-gimnasio.md`](docs/10-funcionalidades-gimnasio.md): qué necesita un gimnasio (apto, QR, cobro…) y qué parte hace GRAVL.
+
+**Comercial:** [`docs/comercial/`](docs/comercial/README.md): proceso de venta, onboarding, discovery y cómo armar la demo con la marca del prospecto.
+
+**Contrato de la API para el portal:** [`api/partner-api.yaml`](api/partner-api.yaml) (OpenAPI 3.1).
 
 **Para mandar al equipo de GRAVL:** [`docs/para-el-equipo-gravl.md`](docs/para-el-equipo-gravl.md) (corto, en criollo).
 

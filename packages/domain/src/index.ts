@@ -6,3 +6,5 @@ export * from './deals';
 export * from './pricing';
 export * from './engagement';
 export * from './format';
+export * from './access';
+export * from './prospect';

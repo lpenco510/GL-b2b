@@ -13,7 +13,8 @@ import {
   type MemberStatus,
   type PeakHourRow,
 } from '@gravl/domain';
-import { members, locations, organization, peakHoursData, REFERENCE_NOW } from './dataset';
+import { accessEventsToday, members, locations, organization, peakHoursData, REFERENCE_NOW } from './dataset';
+import { accessDecision, type AccessDecision, type SedeTier } from '@gravl/domain';
 
 export type MemberSegment = 'ALL' | MemberStatus | 'NEW_JOINERS' | 'CANCEL_INTENT' | 'DORMANT';
 
@@ -141,4 +142,38 @@ export function churnFactors(m: B2BMemberTelemetry, daysInactive: number): { lab
   if (m.workoutsLast30Days >= 12) out.push({ label: `${m.workoutsLast30Days} sesiones en 30 días`, weight: 'bajo' });
   if (!out.length) out.push({ label: 'Patrón de asistencia estable', weight: 'bajo' });
   return out;
+}
+
+/** Decisión de acceso de un socio para una sede (por defecto, su sede). */
+export function memberAccess(m: B2BMemberTelemetry, locationId: string = m.locationId): AccessDecision {
+  const tier = locations.find((l) => l.id === locationId)?.tier as SedeTier | undefined;
+  return accessDecision({ medical: m.medical, paymentStatus: m.paymentStatus, planId: m.planId, sedeTier: tier });
+}
+
+/** Pasadas de hoy por el molinete en el alcance, con la decisión aplicada. */
+export function accessLog(scope: LocationScope) {
+  const byId = new Map(members.map((m) => [m.userId, m]));
+  return accessEventsToday
+    .filter((e) => scope === 'all' || e.locationId === scope)
+    .map((e) => {
+      const m = byId.get(e.userId)!;
+      return { ...e, member: m, decision: memberAccess(m, e.locationId) };
+    });
+}
+
+export function accessStats(scope: LocationScope) {
+  const list = membersInScope(scope);
+  const decisions = list.map((m) => ({ m, d: memberAccess(m) }));
+  const log = accessLog(scope);
+  return {
+    total: list.length,
+    enabled: decisions.filter((x) => x.d.allowed).length,
+    blocked: decisions.filter((x) => !x.d.allowed),
+    expiringSoon: list.filter((m) => m.medical.status === 'POR_VENCER'),
+    expired: list.filter((m) => m.medical.status === 'VENCIDO'),
+    missing: list.filter((m) => m.medical.status === 'FALTANTE'),
+    entriesToday: log.filter((e) => e.decision.allowed).length,
+    deniedToday: log.filter((e) => !e.decision.allowed),
+    extraChargeToday: log.filter((e) => e.decision.allowed && e.decision.extraCharge).length,
+  };
 }
