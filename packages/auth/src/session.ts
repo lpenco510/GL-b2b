@@ -8,7 +8,7 @@
  *  - Comparaciones en tiempo constante (contraseña y firma).
  *
  * Esto NO reemplaza un proveedor de identidad: es la puerta de una demo. El plan real
- * (SSO + MFA para la consola, cuentas por usuario para partners) está en docs/08-seguridad.md.
+ * (SSO + MFA para la consola, cuentas por usuario para partners) está en docs/tecnico/seguridad.md.
  */
 
 export const SESSION_COOKIE = 'gravl_session';

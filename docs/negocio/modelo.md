@@ -1,4 +1,4 @@
-# 01 · Lógica de negocio
+# Lógica de negocio
 
 > Fuente de verdad del B2B. Si el código contradice este documento, uno de los dos está mal: se corrige en el mismo PR.
 > Reglas implementadas en `packages/domain` (con tests en `rules.test.ts`).
@@ -77,7 +77,7 @@ Cada "no" tiene un motivo legible que la UI muestra tal cual. El staff nunca tie
 | `PER_LOCATION` | Cadenas que no toleran variabilidad | Precio fijo predecible; pedir mínimo de activación. |
 | `PER_COACH` | Coaches | Precio por coach + escalón por cliente adicional (de 15 en adelante). |
 
-Siempre hay **mínimo mensual**. Cotizamos en USD en mercados inflacionarios y facturamos en moneda local (ver `03-mercados.md`).
+Siempre hay **mínimo mensual**. Cotizamos en USD en mercados inflacionarios y facturamos en moneda local (ver `mercados.md`).
 
 Guardarraíles (`pricing.ts`):
 
@@ -113,7 +113,7 @@ Relevado de gravl.ai. No es lo que imaginamos: es lo que está publicado.
 | Strength Score, ranking entre amigos, feed, grupos | Home | Retos y ranking por sede (Comunidad) |
 | Página **Empresas** que *promete* un "panel de partner", prueba gratis y propuesta a medida | /es/enterprise | **El panel no existe** (confirmado por el equipo): solo está la página de venta. Este proyecto es ese panel. Cliente citado: MrFit MX |
 | Programa de **Creadores** con página propia ("Entrena con Vicky") y pago por video | /es/creators | Base natural del segmento coach |
-| **API pública** con OAuth y 7 scopes de lectura + MCP | /es/developers | Alcanza para coaches hoy; para cadenas hace falta el canal interno (ver `07-integracion-gravl.md`) |
+| **API pública** con OAuth y 7 scopes de lectura + MCP | /es/developers | Alcanza para coaches hoy; para cadenas hace falta el canal interno (ver `../tecnico/integracion-gravl.md`) |
 | Suscripción Pro mensual o anual vía App Store / Play Store, precios personalizados por usuario (Botsi) | Términos | Define cómo pensar el ticket (sección 11) |
 | Empresa: GAINS COACH PTY LTD, equipo chico y remoto, sitio en 8 idiomas | Términos / Empleo | Contexto para el plan de mercados |
 

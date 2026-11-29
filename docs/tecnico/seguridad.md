@@ -1,4 +1,4 @@
-# 08 · Seguridad
+# Seguridad
 
 > Lo que protege hoy a la demo, cómo está hecho y qué cambia en producción. Código en `packages/auth` (con tests) y en `src/proxy.ts` de cada app.
 

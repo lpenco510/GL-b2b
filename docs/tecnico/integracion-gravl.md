@@ -1,4 +1,4 @@
-# 07 · Integración con GRAVL
+# Integración con GRAVL
 
 > Relevado de gravl.ai/es/developers: visión general, scopes, endpoints, convenciones, OAuth, MCP y notas de versión.
 > Cliente tipado y tests en `packages/gravl-api`. La matriz completa se ve en la consola → **Integración GRAVL**.

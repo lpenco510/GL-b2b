@@ -6,7 +6,9 @@ import type {
   GymMachine,
   LocationScope,
   NudgeRule,
+  PartnerRole,
 } from '@gravl/domain';
+import { ROLES } from '@gravl/domain';
 import {
   challenges as seedChallenges,
   integrationCards,
@@ -14,6 +16,8 @@ import {
   nudgeRules as seedNudgeRules,
   REFERENCE_NOW,
   demoTenants,
+  partnerUsers,
+  type PartnerUser,
 } from '@gravl/mock-data';
 
 export type ToastType = 'success' | 'info' | 'warning';
@@ -58,6 +62,15 @@ interface AppContextType {
   connectedIntegrations: Set<string>;
   connectIntegration: (id: string) => void;
 
+  // ─── Rol (en la demo se elige con "Ver como") ───────
+  role: PartnerRole;
+  /** Sede de Gerente y Recepción: el alcance queda fijo en ella. */
+  roleLocationId: string;
+  setRole: (role: PartnerRole, locationId?: string) => void;
+  team: PartnerUser[];
+  upsertUser: (u: PartnerUser) => void;
+  removeUser: (id: string) => void;
+
   // ─── Marca del partner (Configuración) ─────────────
   brandOverrides: Record<string, BrandOverride>;
   setBrandOverride: (tenantId: string, patch: BrandOverride) => void;
@@ -73,6 +86,8 @@ export interface BrandOverride {
 }
 
 const BRAND_KEY = 'gravl-brand-overrides';
+const ROLE_KEY = 'gravl-demo-role';
+const DEFAULT_ROLE_LOCATION = locations[0].id;
 
 const AppContext = createContext<AppContextType | null>(null);
 
@@ -103,6 +118,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   const toastSeq = useRef(0);
   const [brandOverrides, setBrandOverrides] = useState<Record<string, BrandOverride>>({});
+  const [role, setRoleState] = useState<PartnerRole>('DIRECCION');
+  const [roleLocationId, setRoleLocationId] = useState<string>(DEFAULT_ROLE_LOCATION);
+  const [team, setTeam] = useState<PartnerUser[]>(partnerUsers);
+
+  const setRole = useCallback((next: PartnerRole, locationId?: string) => {
+    const loc = locationId ?? DEFAULT_ROLE_LOCATION;
+    setRoleState(next);
+    setRoleLocationId(loc);
+    setSelectedLocationId(ROLES[next].locationLocked ? loc : 'all');
+    try {
+      localStorage.setItem(ROLE_KEY, JSON.stringify({ role: next, locationId: loc }));
+    } catch {
+      /* sin almacenamiento: el rol dura esta sesión */
+    }
+  }, []);
+
+  // El rol elegido en "Ver como" sobrevive a un refresh.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ROLE_KEY) ?? 'null') as { role?: PartnerRole; locationId?: string } | null;
+      const validLoc = locations.some((l) => l.id === saved?.locationId) ? saved!.locationId! : DEFAULT_ROLE_LOCATION;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved?.role && saved.role in ROLES) setRole(saved.role, validLoc);
+    } catch {
+      /* valor inválido: queda Dirección */
+    }
+  }, [setRole]);
+
+  const upsertUser = useCallback(
+    (u: PartnerUser) => setTeam((prev) => (prev.some((x) => x.id === u.id) ? prev.map((x) => (x.id === u.id ? u : x)) : [u, ...prev])),
+    [],
+  );
+  const removeUser = useCallback((id: string) => setTeam((prev) => prev.filter((x) => x.id !== id)), []);
 
   // La marca personalizada se guarda en este navegador (en producción vive en el backend del partner).
   useEffect(() => {
@@ -203,12 +251,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       challenges, addChallenge,
       connectedIntegrations, connectIntegration,
       brandOverrides, setBrandOverride, resetBrand,
+      role, roleLocationId, setRole, team, upsertUser, removeUser,
     }),
     [
       tenantId, sidebarCollapsed, toggleSidebar, mobileNavOpen, mobilePreviewOpen, commandOpen,
       selectedLocationId, toasts, addToast, removeToast, getMachineStatus, setMachineStatus,
       nudgeRules, toggleNudgeRule, nudgedAt, markNudged, challenges, addChallenge,
       connectedIntegrations, connectIntegration, brandOverrides, setBrandOverride, resetBrand,
+      role, roleLocationId, setRole, team, upsertUser, removeUser,
     ],
   );
 

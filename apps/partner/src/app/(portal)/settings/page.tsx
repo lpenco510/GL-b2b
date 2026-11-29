@@ -4,8 +4,10 @@ import React, { useRef, useState } from 'react';
 import { useApp, type BrandOverride } from '@/context/AppContext';
 import { useBranding, useTenant } from '@/components/layout/useTenant';
 import { PartnerIso, PartnerLogo } from '@/components/layout/PartnerMark';
-import { Badge, Button, Card, CardHeader, Field, PageHeader, cn } from '@gravl/ui';
-import { Bell, ImageUp, KeyRound, Palette, RotateCcw, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { Button, Card, CardHeader, Field, PageHeader, cn } from '@gravl/ui';
+import { Bell, ImageUp, KeyRound, Palette, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
+import { PermissionMatrix, TeamCard } from '@/components/settings/TeamCard';
+import { ModulesCard } from '@/components/settings/ModulesCard';
 
 const MAX_BYTES = 300 * 1024;
 const ALLOWED = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
@@ -73,12 +75,6 @@ function ImageField({ label, hint, value, onChange, wide }: { label: string; hin
     </div>
   );
 }
-
-const roles = [
-  { name: 'Dirección', scope: 'Todas las sedes, acuerdo y reportes', users: 2 },
-  { name: 'Gerente de sede', scope: 'Solo su sede: socios, equipamiento y retos', users: 12 },
-  { name: 'Recepción', scope: 'Bandeja de bajas del día', users: 24 },
-];
 
 export default function SettingsPage() {
   const tenant = useTenant();
@@ -167,28 +163,22 @@ export default function SettingsPage() {
         </Card>
       </div>
 
+      {tenant.vertical === 'GYM_CHAIN' && (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <div className="xl:col-span-7"><TeamCard /></div>
+          <div className="xl:col-span-5"><PermissionMatrix /></div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <Card className="p-5 sm:p-6 xl:col-span-7">
-          <CardHeader icon={Users} title="Usuarios y roles" subtitle="Cada persona entra con su cuenta y ve solo lo que su rol permite." action={<Badge tone="amber">Próxima versión</Badge>} />
-          <ul className="mt-4 divide-y divide-gravl-line">
-            {roles.map((r) => (
-              <li key={r.name} className="gravl-row flex items-center justify-between gap-4 px-2 py-3">
-                <div>
-                  <p className="text-[14px] font-semibold text-gravl-text">{r.name}</p>
-                  <p className="text-xs text-gravl-text-muted">{r.scope}</p>
-                </div>
-                <span className="tabular-nums text-[13px] text-gravl-text-secondary">{r.users} usuarios</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card className="p-5 sm:p-6 xl:col-span-5">
+        <div className="xl:col-span-7"><ModulesCard partnerName={brand.name} /></div>
+        <Card className="self-start p-5 sm:p-6 xl:col-span-5">
           <CardHeader icon={ShieldCheck} title="Seguridad" />
           <ul className="mt-4 space-y-2.5 text-[13px] text-gravl-text-secondary">
             <li className="flex gap-2"><KeyRound size={15} className="mt-0.5 shrink-0 text-gravl-text-muted" aria-hidden /> Sesión firmada (HMAC-SHA256) en cookie HttpOnly, vence a los 7 días.</li>
             <li className="flex gap-2"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-gravl-text-muted" aria-hidden /> Límite de 5 intentos de ingreso cada 10 minutos.</li>
             <li className="flex gap-2"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-gravl-text-muted" aria-hidden /> Headers de seguridad: CSP, HSTS, anti-iframe, sin indexación.</li>
-            <li className="flex gap-2"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-gravl-text-muted" aria-hidden /> Próximo: cuenta por usuario, MFA y registro de auditoría.</li>
+            <li className="flex gap-2"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-gravl-text-muted" aria-hidden /> Próximo: login por usuario con MFA obligatorio para Dirección y registro de auditoría de cada acción.</li>
           </ul>
           <form action="/api/auth/logout" method="post" className="mt-5">
             <Button type="submit" variant="secondary">Cerrar sesión</Button>

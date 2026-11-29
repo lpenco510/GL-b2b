@@ -4,7 +4,7 @@ import React from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Activity, Download, Flame, MapPin, PhoneCall, Users } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
-import { useBranding, useDeal } from '@/components/layout/useTenant';
+import { useBranding, useDeal, useRole } from '@/components/layout/useTenant';
 import { locationById, locations, membersInScope, networkSize, organization, retentionCohorts, scopeStats } from '@gravl/mock-data';
 import { fmtInt, fmtPct } from '@gravl/domain';
 import { Badge, Button, Card, CardHeader, KpiTile, PageHeader, ProgressBar, cn } from '@gravl/ui';
@@ -108,6 +108,7 @@ export default function DashboardPage() {
   const { selectedLocationId, addToast } = useApp();
   const deal = useDeal();
   const brand = useBranding();
+  const role = useRole();
   const stats = scopeStats(selectedLocationId, deal);
   const scopeName = selectedLocationId === 'all' ? brand.customized ? `Piloto · ${stats.locationsCount} sedes` : `Piloto · ${stats.locationsCount} de ${networkSize.label}` : locationById(selectedLocationId)?.name;
   const m3 = retentionCohorts[3];
@@ -122,8 +123,9 @@ export default function DashboardPage() {
             Command Center<span className="text-gravl-text-muted">.</span>
           </>
         }
-        description="Lo que pasa hoy en tus sedes y qué hacer al respecto. Cada número dice de dónde sale."
+        description={`Lo que pasa hoy en ${role.locationId ? 'tu sede' : 'tus sedes'} y qué hacer al respecto. Cada número dice de dónde sale.`}
         actions={
+          !role.can('members.export') ? undefined : (
           <Button
             icon={Download}
             onClick={() => {
@@ -139,6 +141,7 @@ export default function DashboardPage() {
           >
             Exportar
           </Button>
+          )
         }
       />
 
@@ -185,7 +188,7 @@ export default function DashboardPage() {
       <RecommendedActions />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <Card className="flex flex-col p-5 sm:p-6 xl:col-span-7">
+        <Card className={cn('flex flex-col p-5 sm:p-6', role.locationId ? 'xl:col-span-12' : 'xl:col-span-7')}>
           <CardHeader
             icon={Activity}
             title="Retención: socios con GRAVL vs. sin GRAVL"
@@ -214,9 +217,11 @@ export default function DashboardPage() {
             Curva ilustrativa. En el piloto se reemplaza por la medición real a partir del día 1.
           </p>
         </Card>
-        <div className="xl:col-span-5">
-          <SedesRanking />
-        </div>
+        {!role.locationId && (
+          <div className="xl:col-span-5">
+            <SedesRanking />
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">

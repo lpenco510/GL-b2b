@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { useApp } from '@/context/AppContext';
-import { useBranding } from '@/components/layout/useTenant';
+import { useBranding, useModules, useRole } from '@/components/layout/useTenant';
+import MemberLookup from '@/components/access/MemberLookup';
 import { accessLog, accessStats, locationName } from '@gravl/mock-data';
 import { DAY_MS, REFERENCE_NOW, denyReasonLabel, fmtDate, fmtInt, fmtRelative, medicalStatusLabel, type DenyReason } from '@gravl/domain';
 import { Avatar, Badge, Button, Card, CardHeader, EmptyState, KpiTile, PageHeader, Segmented, cn, type Tone } from '@gravl/ui';
@@ -21,6 +22,21 @@ type Filter = 'ALL' | 'APTO' | 'CUOTA' | 'PLAN';
 export default function AccessPage() {
   const { selectedLocationId, addToast } = useApp();
   const brand = useBranding();
+  const { can, locationId: roleSede, role } = useRole();
+  const { config } = useModules();
+  const canContact = can('members.contact');
+  const nativeAccess = config.ACCESS === 'GRAVL';
+  const steps = nativeAccess
+    ? [
+        { n: 1, t: 'Cargás el apto', d: 'Estado y vencimiento del apto de cada socio. El certificado queda en tu archivo, no en GRAVL.' },
+        { n: 2, t: 'GRAVL decide', d: 'Apto vigente + cuota al día + plan válido para esa sede. Con el motivo exacto si no.' },
+        { n: 3, t: 'El socio muestra su QR', d: 'El carnet vive en la app GRAVL. Recepción lo valida con una tablet o un lector.' },
+      ]
+    : [
+        { n: 1, t: 'Tu sistema informa', d: 'Apto médico (vigencia), estado de la cuota y plan de cada socio.' },
+        { n: 2, t: 'GRAVL decide', d: 'Apto vigente + cuota al día + plan válido para esa sede. Con el motivo exacto si no.' },
+        { n: 3, t: 'El carnet abre (o explica)', d: `El QR sigue siendo el del carnet de ${brand.name}. Si rechaza, el socio ve por qué en la app.` },
+      ];
   const [filter, setFilter] = useState<Filter>('ALL');
   const [reminded, setReminded] = useState<Set<string>>(new Set());
   const stats = useMemo(() => accessStats(selectedLocationId), [selectedLocationId]);
@@ -49,16 +65,19 @@ export default function AccessPage() {
       <PageHeader
         eyebrow="Operación"
         title={<>Accesos & apto<span className="text-gravl-text-muted">.</span></>}
-        description="Quién puede pasar el molinete hoy y, si no puede, por qué. El apto y la cuota los informa tu sistema; GRAVL decide la habilitación y se la devuelve al carnet."
+        description={nativeAccess ? 'Quién puede entrar hoy y, si no puede, por qué. El apto y la cuota se cargan en GRAVL y el carnet QR vive en la app.' : 'Quién puede pasar el molinete hoy y, si no puede, por qué. El apto y la cuota los informa tu sistema; GRAVL decide la habilitación y se la devuelve al carnet.'}
       />
 
+      {role === 'RECEPCION' && (
+        <Suspense fallback={null}>
+          <MemberLookup sedeId={roleSede} />
+        </Suspense>
+      )}
+
       {/* Cómo funciona */}
+      {role !== 'RECEPCION' && (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {[
-          { n: 1, t: 'Tu sistema informa', d: 'Apto médico (vigencia), estado de la cuota y plan de cada socio.' },
-          { n: 2, t: 'GRAVL decide', d: 'Apto vigente + cuota al día + plan válido para esa sede. Con el motivo exacto si no.' },
-          { n: 3, t: 'El carnet abre (o explica)', d: `El QR sigue siendo el del carnet de ${brand.name}. Si rechaza, el socio ve por qué en la app.` },
-        ].map((s) => (
+        {steps.map((s) => (
           <div key={s.n} className="flex gap-3 rounded-[var(--radius-gravl)] border border-dashed border-gravl-line p-4">
             <span className="gravl-num mt-0.5 text-[28px] text-gravl-text-muted">{s.n}</span>
             <div>
@@ -68,9 +87,16 @@ export default function AccessPage() {
           </div>
         ))}
       </div>
+      )}
+
+      {role !== 'RECEPCION' && (
+        <Suspense fallback={null}>
+          <MemberLookup sedeId={roleSede} />
+        </Suspense>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiTile label="Habilitados para entrar" value={Math.round(enabledPct)} unit="%" delta={`${fmtInt(stats.enabled)} de ${fmtInt(stats.total)} socios`} deltaDirection="none" source="ERP · apto y cuota" emphasis />
+        <KpiTile label="Habilitados para entrar" value={Math.round(enabledPct)} unit="%" delta={`${fmtInt(stats.enabled)} de ${fmtInt(stats.total)} socios`} deltaDirection="none" source={nativeAccess ? 'GRAVL · apto y cuota' : 'ERP · apto y cuota'} emphasis />
         <KpiTile label="Ingresos hoy" value={stats.entriesToday} delta={stats.extraChargeToday ? `${stats.extraChargeToday} con cargo adicional (Flex)` : 'sin cargos adicionales'} deltaDirection="none" icon={DoorOpen} source="molinetes / carnet" />
         <KpiTile label="Rechazos hoy" value={denied.length} delta={denyBreakdown.map((x) => `${x.n} ${denyReasonLabel[x.r].toLowerCase()}`).slice(0, 2).join(' · ') || 'ninguno'} deltaDirection="none" icon={ShieldX} color="var(--color-gravl-crimson)" />
         <KpiTile label="Aptos por vencer · 30 días" value={stats.expiringSoon.length} delta={`${fmtInt(stats.expired.length)} vencidos · ${fmtInt(stats.missing.length)} sin apto`} deltaDirection="none" icon={FileWarning} color="var(--color-gravl-amber)" />
@@ -106,7 +132,7 @@ export default function AccessPage() {
             title="Aptos que vencen en 30 días"
             subtitle="Un recordatorio a tiempo evita que el socio se entere en el molinete."
             action={
-              pendingExpiring.length > 0 ? (
+              !canContact ? undefined : pendingExpiring.length > 0 ? (
                 <Button size="sm" variant="primary" onClick={() => remind(pendingExpiring.map((m) => m.userId), 'recordatorios de apto')}>
                   Recordar a {fmtInt(pendingExpiring.length)}
                 </Button>
@@ -143,7 +169,9 @@ export default function AccessPage() {
                         <td className="px-2 py-2.5 text-gravl-text-secondary">{locationName(m.locationId)}</td>
                         <td className="px-2 py-2.5 text-gravl-text-secondary">{m.medical.expiresAt ? fmtDate(m.medical.expiresAt) : '—'}{days > 0 && <span className="ml-1 text-xs text-gravl-text-muted">· {days} d</span>}</td>
                         <td className="px-2 py-2.5 text-right">
-                          {reminded.has(m.userId) ? (
+                          {!canContact ? (
+                            <span className="text-xs text-gravl-text-muted">—</span>
+                          ) : reminded.has(m.userId) ? (
                             <span className="inline-flex items-center gap-1 text-xs font-semibold text-gravl-emerald"><Check size={13} aria-hidden /> Enviado</span>
                           ) : (
                             <Button size="sm" variant="ghost" onClick={() => remind([m.userId], 'recordatorio')}>Recordar</Button>
@@ -211,7 +239,9 @@ export default function AccessPage() {
                         </span>
                       </td>
                       <td className="px-5 py-3 text-right">
-                        {reminded.has(m.userId) ? (
+                        {!canContact ? (
+                          <span className="text-xs text-gravl-text-muted">Ver con Gerencia</span>
+                        ) : reminded.has(m.userId) ? (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-gravl-emerald"><Check size={13} aria-hidden /> Avisado</span>
                         ) : (
                           <Button size="sm" variant="ghost" icon={ArrowRight} onClick={() => remind([m.userId], apto ? 'aviso de apto' : 'aviso a la sede')}>

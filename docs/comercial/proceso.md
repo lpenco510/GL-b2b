@@ -17,10 +17,10 @@ Sigue adelante si hay **3 de 4**:
 - [ ] Puede arrancar en los próximos 60 días.
 
 ## 3. Discovery (30–45 min)
-Usar [04-discovery.md](04-discovery.md). Salida obligatoria: modelo de negocio del gimnasio (abono fijo vs. base + uso), sistema de gestión, cantidad de socios y sedes, cómo maneja el apto y el acceso, y quién firma.
+Usar [discovery.md](discovery.md). Salida obligatoria: modelo de negocio del gimnasio (abono fijo vs. base + uso), sistema de gestión, cantidad de socios y sedes, cómo maneja el apto y el acceso, y quién firma.
 
 ## 4. Demo con su marca
-- Armarla con [03-demo-personalizada.md](03-demo-personalizada.md) **antes** de la reunión.
+- Armarla con [demo-con-su-marca.md](demo-con-su-marca.md) **antes** de la reunión.
 - Recorrido de 15 minutos: Command Center → Copiloto (una acción) → Socios (ficha) → Accesos & apto → Equipamiento → App del socio con su marca.
 - Cerrar con: "¿Qué sedes usarías para el piloto?"
 
@@ -42,7 +42,7 @@ Usar [04-discovery.md](04-discovery.md). Salida obligatoria: modelo de negocio d
 - Plazo sugerido: 12 meses con cláusula de salida si no se cumplen los criterios del piloto.
 
 ## 8. Rollout
-- Por olas de sedes, 2–4 semanas por ola. Ver [02-onboarding.md](02-onboarding.md).
+- Por olas de sedes, 2–4 semanas por ola. Ver [onboarding.md](onboarding.md).
 
 ## 9. Cuenta (después de la venta)
 - **Revisión trimestral (QBR):** resultados contra el control, próximos retos, sedes nuevas, pedidos de producto.

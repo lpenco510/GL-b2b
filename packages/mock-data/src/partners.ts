@@ -3,7 +3,8 @@
  * - `demoTenants`: los workspaces que se pueden recorrer en el portal del partner.
  * - `portfolio`: la cartera completa que ve GRAVL en la consola interna.
  */
-import { dealFromPlaybook, POLICY_ATTENDANCE, POLICY_BREAKAGE, type Deal, type MarketCode, type PartnerSegment, type VerticalType } from '@gravl/domain';
+import { dealFromPlaybook, POLICY_ATTENDANCE, POLICY_BREAKAGE, type Deal, type MarketCode, type ModuleConfig, type PartnerRole, type PartnerSegment, type VerticalType } from '@gravl/domain';
+import { locations } from './dataset';
 
 export interface DemoTenant {
   id: string;
@@ -15,7 +16,13 @@ export interface DemoTenant {
   /** Marca del partner (co-branding). Editable en Configuración. */
   branding: { logoUrl?: string; isoUrl?: string; brandColor: string; welcome: string };
   deal: Deal;
+  /** Capas activas y de dónde sale cada una (ver docs/1-producto/capas.md). La define GRAVL en el onboarding. */
+  modules: ModuleConfig;
 }
+
+const CORE_ONLY: ModuleConfig = {
+  TRAINING: 'GRAVL', COMMUNITY: 'GRAVL', EQUIPMENT: 'OFF', MEMBERS: 'OFF', ACCESS: 'OFF', BILLING: 'OFF', INVOICING: 'OFF', BOOKINGS: 'OFF',
+};
 
 function deal(segment: PartnerSegment, partnerId: string, market: MarketCode, signedAt: string, patch: Partial<Deal> = {}): Deal {
   return { ...dealFromPlaybook(segment, partnerId, market, signedAt), ...patch };
@@ -47,17 +54,55 @@ export const demoTenants: DemoTenant[] = [
         },
       ],
     }),
+    // SportClub ya tiene sistema de gestión, carnet QR, débito y facturación: GRAVL se integra y no duplica nada.
+    modules: {
+      TRAINING: 'GRAVL', COMMUNITY: 'GRAVL', EQUIPMENT: 'GRAVL',
+      MEMBERS: 'INTEGRATED', ACCESS: 'INTEGRATED', BILLING: 'INTEGRATED', INVOICING: 'OFF', BOOKINGS: 'OFF',
+    },
   },
   {
     id: 'p_nimbus', name: 'Nimbus Tech LATAM', shortName: 'NT', vertical: 'CORPORATE_WELLNESS', subtitle: 'Empresa ficticia · 262 empleados', accent: '#38BDF8',
     branding: { brandColor: '#2563eb', welcome: 'Tu beneficio de entrenamiento en Nimbus.' },
     deal: deal('CORPORATE', 'p_nimbus', 'AR', '2026-02-01T00:00:00Z', { specialTerms: ['Reporte trimestral para dirección'] }),
+    modules: CORE_ONLY,
   },
   {
     id: 'p_fuerza', name: 'Fuerza Studio', shortName: 'FS', vertical: 'COACH_STUDIO', subtitle: 'Coach ficticio · 24 clientes', accent: '#A78BFA',
     branding: { brandColor: '#7c3aed', welcome: 'Entrená con el plan de tu coach.' },
     deal: deal('COACH', 'p_fuerza', 'AR', '2026-09-10T00:00:00Z'),
+    modules: CORE_ONLY,
   },
+];
+
+export interface PartnerUser {
+  id: string;
+  name: string;
+  email: string;
+  role: PartnerRole;
+  /** Sede asignada (Gerente y Recepción). */
+  locationId?: string;
+  lastSeen: string;
+  mfa: boolean;
+}
+
+const firstNames = ['Lucía', 'Martín', 'Sofía', 'Diego', 'Valentina', 'Joaquín', 'Camila', 'Tomás', 'Florencia', 'Nicolás', 'Agustina', 'Facundo'];
+const lastNames = ['García', 'Fernández', 'López', 'Martínez', 'Romero', 'Sosa', 'Álvarez', 'Torres', 'Ruiz', 'Díaz', 'Acosta', 'Benítez'];
+const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const mkUser = (i: number, role: PartnerRole, locationId?: string): PartnerUser => {
+  const name = `${firstNames[i % 12]} ${lastNames[(i * 5 + 3) % 12]}`;
+  return {
+    id: `u_${i}`, name, role, locationId,
+    email: `${slug(name.split(' ')[0])}.${slug(name.split(' ')[1])}@sportclub.example`,
+    lastSeen: new Date(Date.UTC(2026, 10, 23, 21 - (i % 9), (i * 7) % 60)).toISOString(),
+    mfa: role === 'DIRECCION' || i % 3 !== 0,
+  };
+};
+
+/** Equipo de SportClub en el portal (ficticio): 2 de dirección, 1 gerente y 2 recepcionistas por sede. */
+export const partnerUsers: PartnerUser[] = [
+  mkUser(0, 'DIRECCION'),
+  mkUser(1, 'DIRECCION'),
+  ...locations.flatMap((l, i) => [mkUser(2 + i * 3, 'GERENTE_SEDE', l.id), mkUser(3 + i * 3, 'RECEPCION', l.id), mkUser(4 + i * 3, 'RECEPCION', l.id)]),
 ];
 
 export interface PortfolioPartner {

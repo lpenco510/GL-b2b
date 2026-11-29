@@ -1,4 +1,4 @@
-# 02 · Arquitectura
+# Arquitectura
 
 ## Hoy: ¿qué base de datos usa la demo?
 
@@ -15,7 +15,7 @@ En gravl.ai/developers GRAVL ya publica una **API REST** (`api.gravl.ai/api/v1`)
 
 Esto define la arquitectura B2B: **el portal del partner es, técnicamente, una app OAuth más.** No tocamos la base del core de GRAVL. Cuando un socio vincula su cuenta con SportClub, concede scopes. El Partner API lee con esos tokens y guarda solo lo que es del negocio B2B.
 
-Lo que hay que pedirle al equipo de GRAVL (detalle y alternativas de conexión directa a la base en `07-integracion-gravl.md`):
+Lo que hay que pedirle al equipo de GRAVL (detalle y alternativas de conexión directa a la base en `integracion-gravl.md`):
 
 1. **Scopes B2B nuevos**, por ejemplo `partner:activity` y `partner:messaging`. Que el socio los conceda al vincularse con su gimnasio.
 2. **Lectura por lote:** un token "de partner" que lea los socios vinculados, siempre limitado a quienes concedieron el scope.
@@ -48,11 +48,11 @@ Ponerlas en una sola aplicación con "roles" es el error clásico. Un bug de per
 
 ## Las preguntas que nos hicimos
 
-1. **¿De quién es el socio?** De GRAVL y de sí mismo. El partner tiene un *vínculo* con alcances consentidos (ver `04-identidad-y-datos.md`). Por eso la identidad no puede vivir en el portal del partner.
+1. **¿De quién es el socio?** De GRAVL y de sí mismo. El partner tiene un *vínculo* con alcances consentidos (ver `identidad-y-datos.md`). Por eso la identidad no puede vivir en el portal del partner.
 2. **¿Quién puede cambiar un precio?** Solo GRAVL. El partner ve su acuerdo, no lo edita. Por eso la consola es otra app.
 3. **¿Qué pasa si se filtra el token de un partner?** Tiene que ver solo su tenant, solo los alcances consentidos y solo agregados donde corresponda. El aislamiento se aplica **en el backend**, nunca en la UI.
 4. **¿El partner necesita datos en tiempo real o le alcanza con agregados?** Agregados con frescura de minutos para todo excepto el feed en vivo. Eso permite un *read model* separado del core transaccional.
-5. **¿Dónde viven los datos?** Por mercado: UE en la UE, LatAm en São Paulo (ver `03-mercados.md`).
+5. **¿Dónde viven los datos?** Por mercado: UE en la UE, LatAm en São Paulo (ver `../negocio/mercados.md`).
 
 ## La decisión
 

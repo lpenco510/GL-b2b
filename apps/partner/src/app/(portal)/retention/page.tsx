@@ -6,7 +6,7 @@ import { useApp } from '@/context/AppContext';
 import { locationName, members, nudgeTemplates } from '@gravl/mock-data';
 import { inSegment, membersInScope, segmentCount, type MemberSegment } from '@gravl/mock-data';
 import { cancelIntentLabel, nudgeDecisionFor, policyFor, type Deal } from '@gravl/domain';
-import { useDeal } from '@/components/layout/useTenant';
+import { useDeal, useRole } from '@/components/layout/useTenant';
 import { csvCell } from '@gravl/auth';
 import { daysSince, fmtInt, fmtPct, fmtRelative } from '@gravl/domain';
 import { cn, tint } from '@gravl/ui';
@@ -85,6 +85,7 @@ function exportCsv(rows: B2BMemberTelemetry[]) {
 export default function RetentionPage() {
   const { selectedLocationId, addToast, nudgedAt, markNudged, nudgeRules, toggleNudgeRule } = useApp();
   const deal = useDeal();
+  const canExport = useRole().can('members.export');
   const segments = segmentsFor(deal);
   const decide = (m: B2BMemberTelemetry) => nudgeDecisionFor(m, deal, { lastNudgedAt: nudgedAt[m.userId] });
   const isNudgeable = (m: B2BMemberTelemetry) => decide(m).allowed;
@@ -154,9 +155,11 @@ export default function RetentionPage() {
         title={<>Socios<span className="text-gravl-text-muted">.</span></>}
         description="Quién entrena, quién se está enfriando y a quién conviene contactar hoy, según el plan de cada uno."
         actions={
-          <Button icon={Download} onClick={() => exportCsv(filtered)} disabled={!filtered.length}>
-            Exportar {fmtInt(filtered.length)}
-          </Button>
+          canExport ? (
+            <Button icon={Download} onClick={() => exportCsv(filtered)} disabled={!filtered.length}>
+              Exportar {fmtInt(filtered.length)}
+            </Button>
+          ) : undefined
         }
       />
 

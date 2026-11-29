@@ -1,4 +1,4 @@
-# 04 · Identidad, consentimiento y vínculo con la app actual
+# Identidad, consentimiento y vínculo con la app actual
 
 > Código: `packages/domain/src/identity.ts` y `engagement.ts`. En el portal: ficha del socio → *Vínculo con la app GRAVL*.
 

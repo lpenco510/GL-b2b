@@ -6,7 +6,7 @@
  *
  * Límite estructural para B2B: cada token ve a UN socio. Sirve para un coach
  * (decenas de clientes) pero no para leer miles de socios de una cadena:
- * eso requiere el canal interno (ver docs/07-integracion-gravl.md).
+ * eso requiere el canal interno (ver docs/tecnico/integracion-gravl.md).
  */
 import type {
   Equipment, Exercise, GravlStats, GravlUser, Page, PersonalRecord, ProblemDetails, Trophy, WorkoutDetail, WorkoutSummary,

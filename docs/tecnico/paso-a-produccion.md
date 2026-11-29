@@ -1,7 +1,9 @@
-# 09 · De la demo a producción: conexión con los datos reales
+# De la demo a producción: conexión con los datos reales
+
+> **⏸ En pausa hasta la reunión con GRAVL.** No se avanza con la Partner API ni con datos reales hasta tener sus respuestas (sección 2).
 
 > **Cómo se usa este documento.**
-> - **Vos:** cuando tengas la información de GRAVL (sección 2), pegámela o adjuntala y decime: *"Leé `docs/09-conexion-datos-reales.md` y arrancá la conexión con esto"*.
+> - **Vos:** cuando tengas la información de GRAVL (sección 2), pegámela o adjuntala y decime: *"Leé `docs/tecnico/paso-a-produccion.md` y arrancá la conexión con esto"*.
 > - **Claude:** este documento es el plan. Leé la sección 2 contra lo que te dieron, completá las decisiones de la sección 3 y ejecutá las fases de la sección 5 en orden, verificando cada criterio de "listo". No inventes datos que falten: preguntá.
 
 ---
@@ -14,7 +16,7 @@
 | Contrato de la API que necesita el portal | **Escrito** (21 endpoints) | `api/partner-api.yaml` |
 | Esquema de base B2B con aislamiento por partner | **Escrito y validado** en PostgreSQL 16 | `db/schema.sql` |
 | Cliente de la API pública de GRAVL | **Listo y testeado** | `packages/gravl-api` |
-| Seguridad (sesión, proxy, headers) | **Lista** para demo; ampliar a cuentas por usuario | `packages/auth`, `docs/08-seguridad.md` |
+| Seguridad (sesión, proxy, headers) | **Lista** para demo; ampliar a cuentas por usuario | `packages/auth`, `seguridad.md` |
 | Datos | **Simulados** | `packages/mock-data` |
 | Backend (Partner API) | **No existe todavía** | — |
 
@@ -45,7 +47,7 @@ Marcá lo que te den y pegámelo. Con 🔴 alcanza para arrancar; 🟡 se puede 
 - 🟡 ¿Hay bus de eventos (Kafka, SNS/SQS, Pub/Sub, webhooks)? Si no, empezamos por la réplica de lectura.
 
 ### 2.4 Negocio
-- 🔴 Ingreso neto por suscriptor Pro, mix mensual/anual, costo por usuario activo (ver `01-negocio.md` §11).
+- 🔴 Ingreso neto por suscriptor Pro, mix mensual/anual, costo por usuario activo (ver `../negocio/modelo.md` §11).
 - 🟡 Términos y política de privacidad: ¿cubren el compartir datos con un gimnasio con consentimiento? (si no, hay que actualizarlos).
 
 ### 2.5 De cada partner (empieza por SportClub)
@@ -129,7 +131,7 @@ Orden: Sidebar/TopBar → Command Center → Socios + Ficha → Equipamiento →
 - Cuentas por usuario y roles (Dirección, Gerente de sede, Recepción); consola con SSO + MFA.
 - Rate limit en Redis/KV, logs y métricas, backups, `audit_log`, alertas.
 - Pentest externo, DPA con cada partner, actualización de términos y privacidad.
-- **Listo cuando:** checklist de `docs/08-seguridad.md` completo y piloto firmado.
+- **Listo cuando:** checklist de `seguridad.md` completo y piloto firmado.
 
 ---
 
@@ -157,4 +159,4 @@ Orden: Sidebar/TopBar → Command Center → Socios + Ficha → Equipamiento →
 
 ## 8. Prompt sugerido para arrancar
 
-> "Te paso la información de GRAVL [pegar/adjuntar]. Leé `docs/09-conexion-datos-reales.md`, completá la sección 3 con estas respuestas, decime qué falta de la sección 2 y arrancá por la Fase 0 y la Fase 1."
+> "Te paso la información de GRAVL [pegar/adjuntar]. Leé `docs/tecnico/paso-a-produccion.md`, completá la sección 3 con estas respuestas, decime qué falta de la sección 2 y arrancá por la Fase 0 y la Fase 1."

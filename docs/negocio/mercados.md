@@ -1,4 +1,4 @@
-# 03 · Mercados
+# Mercados
 
 > Configuración en `packages/domain/src/markets.ts`; vista en la consola → *Mercados*.
 > **Los estados (live/piloto/planeado) y las cifras impositivas son supuestos.** Hay que confirmarlos con el equipo y con un contador local antes de cotizar.

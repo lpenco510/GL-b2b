@@ -4,11 +4,12 @@ import React, { type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { GravlIcon, GravlWordmark, ThemeToggle, cn } from '@gravl/ui';
-import { Briefcase, Cable, Globe2, LayoutGrid, LogOut, ShieldAlert, Wand2 } from 'lucide-react';
+import { Briefcase, Cable, ClipboardList, Globe2, LayoutGrid, LogOut, ShieldAlert, Wand2 } from 'lucide-react';
 
 const nav = [
   { href: '/portfolio', label: 'Portafolio', icon: LayoutGrid },
   { href: '/deal-desk', label: 'Deal Desk', icon: Briefcase },
+  { href: '/onboarding', label: 'Onboarding', icon: ClipboardList },
   { href: '/prospect-demo', label: 'Demo para prospecto', icon: Wand2 },
   { href: '/markets', label: 'Mercados', icon: Globe2 },
   { href: '/integration', label: 'Integración GRAVL', icon: Cable },

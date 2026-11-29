@@ -97,7 +97,7 @@ export default function IntegrationPage() {
         </div>
       </Card>
       <p className="text-xs text-gravl-text-muted">
-        Cliente tipado de la API pública con tests: <code>packages/gravl-api</code>. Detalle técnico: <code>docs/07-integracion-gravl.md</code>.
+        Cliente tipado de la API pública con tests: <code>packages/gravl-api</code>. Detalle técnico: <code>docs/tecnico/integracion-gravl.md</code>.
       </p>
     </div>
   );

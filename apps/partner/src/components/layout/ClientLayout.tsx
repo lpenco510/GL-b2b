@@ -8,6 +8,7 @@ import TopBar from './TopBar';
 import ToastContainer from './ToastContainer';
 import MobilePreviewDrawer from './MobilePreviewDrawer';
 import CommandPalette from './CommandPalette';
+import RouteGuard from './RouteGuard';
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const { sidebarCollapsed, mobilePreviewOpen } = useApp();
@@ -30,7 +31,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       >
         <TopBar />
         <main id="main" className="flex-1 px-4 py-6 sm:px-6 xl:px-8">
-          <div className="mx-auto w-full max-w-[1600px]">{children}</div>
+          <div className="mx-auto w-full max-w-[1600px]"><RouteGuard>{children}</RouteGuard></div>
         </main>
       </div>
       <MobilePreviewDrawer />
