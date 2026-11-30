@@ -8,31 +8,36 @@ import { inSegment, membersInScope, segmentCount, type MemberSegment } from '@gr
 import { cancelIntentLabel, denyReasonLabel, nudgeDecisionFor, policyFor, type Deal } from '@gravl/domain';
 import { useDeal, useRole } from '@/components/layout/useTenant';
 import { csvCell } from '@gravl/auth';
-import { daysSince, fmtInt, fmtRelative } from '@gravl/domain';
-import { cn } from '@gravl/ui';
-import { Avatar, Button, Card, CardHeader, EmptyState, PageHeader, ProgressBar, Toggle } from '@gravl/ui';
+import { fmtInt, fmtPct, fmtRelative } from '@gravl/domain';
+import { cn, tint } from '@gravl/ui';
+import { Avatar, Button, Card, CardHeader, EmptyState, PageHeader, Toggle } from '@gravl/ui';
 import { Modal } from '@gravl/ui';
 import MemberDrawer from '@/components/retention/MemberDrawer';
+import MemberCards from '@/components/retention/MemberCards';
 import NudgeComposer from '@/components/retention/NudgeComposer';
-import { riskColor } from '@/components/retention/memberUi';
+import { COLUMNS, DEFAULT_COLUMNS, columnById, type ColumnId, type RowCtx } from '@/components/retention/columns';
+import {
+  ColumnsMenu, EMPTY_FILTERS, FilterChips, FiltersMenu, ViewToggle, applyFilters, type MemberFilters, type ViewMode,
+} from '@/components/retention/ViewControls';
 import type { B2BMemberTelemetry } from '@gravl/domain';
 import {
-  AlertTriangle, ArrowDownUp, Bell, Check, Lock, Moon, PhoneCall, ChevronLeft, ChevronRight, Download, Flame, Search, Send,
+  AlertTriangle, ArrowDownUp, Bell, Check, ChevronDown, ChevronUp, Lock, Moon, PhoneCall, ChevronLeft, ChevronRight, Download, Flame, Search, Send,
   UserPlus, Users, Zap, type LucideIcon,
 } from 'lucide-react';
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 24;
+const PREFS_KEY = 'gravl-socios-vista';
 
-type SegmentDef = { key: MemberSegment; label: string; icon: LucideIcon; color: string; hint: string };
+type SegmentDef = { key: MemberSegment; label: string; icon: LucideIcon; color: string; hint: string; short: string };
 const SEG: Record<MemberSegment, SegmentDef> = {
-  ALL: { key: 'ALL', label: 'Todos', icon: Users, color: 'var(--color-gravl-text-secondary)', hint: 'Todos los socios con la app vinculada. Arriba, los que conviene contactar hoy.' },
-  ON_FIRE: { key: 'ON_FIRE', label: 'On Fire', icon: Flame, color: 'var(--color-gravl-volt)', hint: '3+ sesiones y racha ≥4 sem.' },
-  ACTIVE: { key: 'ACTIVE', label: 'Activos', icon: Zap, color: 'var(--color-gravl-emerald)', hint: 'Entrenaron en los últimos días' },
-  NEEDS_NUDGE: { key: 'NEEDS_NUDGE', label: 'Necesitan nudge', icon: Bell, color: 'var(--color-gravl-amber)', hint: '5–13 días sin entrenar' },
-  AT_RISK: { key: 'AT_RISK', label: 'En riesgo', icon: AlertTriangle, color: 'var(--color-gravl-crimson)', hint: '14+ días sin entrenar' },
-  CANCEL_INTENT: { key: 'CANCEL_INTENT', label: 'Intención de baja', icon: PhoneCall, color: 'var(--color-gravl-crimson)', hint: 'Baja, débito rechazado o congelamiento' },
-  DORMANT: { key: 'DORMANT', label: 'Protegidos', icon: Moon, color: 'var(--color-gravl-cyan)', hint: 'Pagan abono fijo y no vienen. Por acuerdo no se contactan: recordarles que pagan dispara la baja.' },
-  NEW_JOINERS: { key: 'NEW_JOINERS', label: 'Altas < 5 sesiones', icon: UserPlus, color: 'var(--color-gravl-cyan)', hint: 'Primer mes bajo el hito' },
+  ALL: { key: 'ALL', label: 'Todos', icon: Users, color: 'var(--color-gravl-text-secondary)', hint: 'Todos los socios con la app vinculada. Arriba, los que conviene contactar hoy.', short: 'Con la app vinculada' },
+  ON_FIRE: { key: 'ON_FIRE', label: 'On Fire', icon: Flame, color: 'var(--color-gravl-volt)', hint: '3+ sesiones y racha ≥4 sem.', short: 'Racha de 4+ semanas' },
+  ACTIVE: { key: 'ACTIVE', label: 'Activos', icon: Zap, color: 'var(--color-gravl-emerald)', hint: 'Entrenaron en los últimos días', short: 'Entrenaron hace poco' },
+  NEEDS_NUDGE: { key: 'NEEDS_NUDGE', label: 'Necesitan nudge', icon: Bell, color: 'var(--color-gravl-amber)', hint: '5–13 días sin entrenar', short: '5 a 13 días sin venir' },
+  AT_RISK: { key: 'AT_RISK', label: 'En riesgo', icon: AlertTriangle, color: 'var(--color-gravl-crimson)', hint: '14+ días sin entrenar', short: '14+ días sin venir' },
+  CANCEL_INTENT: { key: 'CANCEL_INTENT', label: 'Intención de baja', icon: PhoneCall, color: 'var(--color-gravl-crimson)', hint: 'Baja, débito rechazado o congelamiento', short: 'Baja, débito o congelar' },
+  DORMANT: { key: 'DORMANT', label: 'Protegidos', icon: Moon, color: 'var(--color-gravl-cyan)', hint: 'Pagan abono fijo y no vienen. Por acuerdo no se contactan: recordarles que pagan dispara la baja.', short: 'Abono fijo: no se tocan' },
+  NEW_JOINERS: { key: 'NEW_JOINERS', label: 'Altas < 5 sesiones', icon: UserPlus, color: 'var(--color-gravl-cyan)', hint: 'Primer mes bajo el hito', short: 'Primer mes flojo' },
 };
 /** Qué segmentos importan depende de cómo gana plata el partner. */
 const segmentsFor = (deal: Deal): SegmentDef[] =>
@@ -69,8 +74,10 @@ function UrlIntents({ onSegment, onMember }: { onSegment: (s: MemberSegment) => 
 
 function exportCsv(rows: B2BMemberTelemetry[]) {
   const header = ['ID', 'Nombre', 'Sede', 'Estado', 'Riesgo %', 'Última sesión', 'Sesiones 30d', 'Racha (sem)', 'Strength Score', 'Δ30d'];
+  // El Strength Score solo sale si el socio compartió su rendimiento.
   const lines = rows.map((m) =>
-    [m.userId, m.fullName, locationName(m.locationId), m.status, m.churnRisk, m.lastWorkoutAt.slice(0, 10), m.workoutsLast30Days, m.currentStreakWeeks, m.strengthScore, m.strengthScoreDelta30d]
+    [m.userId, m.fullName, locationName(m.locationId), m.status, m.churnRisk, m.lastWorkoutAt.slice(0, 10), m.workoutsLast30Days, m.currentStreakWeeks,
+      ...(m.consents.includes('PERFORMANCE') ? [m.strengthScore, m.strengthScoreDelta30d] : ['', ''])]
       .map(csvCell)
       .join(','),
   );
@@ -89,39 +96,69 @@ export default function RetentionPage() {
   const canExport = role.can('members.export');
   const canContact = role.can('members.contact');
   const segments = segmentsFor(deal);
-  const decide = (m: B2BMemberTelemetry) => nudgeDecisionFor(m, deal, { lastNudgedAt: nudgedAt[m.userId] });
-  const isNudgeable = (m: B2BMemberTelemetry) => decide(m).allowed;
   const [segment, setSegment] = useState<MemberSegment>('ALL');
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<SortKey>('action');
+  const [sort, setSort] = useState<SortKey | ColumnId>('action');
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [drawerMember, setDrawerMember] = useState<B2BMemberTelemetry | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkTemplate, setBulkTemplate] = useState(nudgeTemplates[0].id);
+  const [view, setView] = useState<ViewMode>('cards');
+  const [columns, setColumns] = useState<ColumnId[]>(DEFAULT_COLUMNS);
+  const [filters, setFilters] = useState<MemberFilters>(EMPTY_FILTERS);
+
+  // Vista y columnas: preferencia de cada persona, guardada en su navegador.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as { view?: ViewMode; columns?: ColumnId[] } | null;
+      const valid = saved?.columns?.filter((c) => COLUMNS.some((x) => x.id === c));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved?.view === 'cards' || saved?.view === 'table') setView(saved.view);
+      if (valid?.length) setColumns(valid);
+    } catch {
+      /* preferencia inválida: valores por defecto */
+    }
+  }, []);
+  const savePrefs = (next: { view?: ViewMode; columns?: ColumnId[] }) => {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ view, columns, ...next }));
+    } catch {
+      /* sin almacenamiento */
+    }
+  };
+
+  const ctx = React.useCallback(
+    (m: B2BMemberTelemetry): RowCtx => ({ m, deal, decision: nudgeDecisionFor(m, deal, { lastNudgedAt: nudgedAt[m.userId] }), access: memberAccess(m) }),
+    [deal, nudgedAt],
+  );
 
   const scoped = useMemo(() => membersInScope(selectedLocationId), [selectedLocationId]);
+  const total = scoped.length;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = scoped.filter((m) => inSegment(m, segment, deal) && (!q || m.fullName.toLowerCase().includes(q)));
+    const list = scoped.filter((m) => inSegment(m, segment, deal) && applyFilters(m, filters) && (!q || m.fullName.toLowerCase().includes(q)));
     const actionable = (m: B2BMemberTelemetry) => (nudgeDecisionFor(m, deal, { lastNudgedAt: nudgedAt[m.userId] }).allowed && !nudgedAt[m.userId] ? 1 : 0);
-    const sorters: Record<SortKey, (a: B2BMemberTelemetry, b: B2BMemberTelemetry) => number> = {
+    const base: Record<SortKey, (a: B2BMemberTelemetry, b: B2BMemberTelemetry) => number> = {
       action: (a, b) => actionable(b) - actionable(a) || b.churnRisk - a.churnRisk,
       risk: (a, b) => b.churnRisk - a.churnRisk,
       lastWorkout: (a, b) => a.lastWorkoutAt.localeCompare(b.lastWorkoutAt),
       name: (a, b) => a.fullName.localeCompare(b.fullName, 'es'),
     };
-    return [...list].sort(sorters[sort]);
-  }, [scoped, segment, query, sort, deal, nudgedAt]);
+    const fn = (base as Record<string, typeof base.risk>)[sort] ?? COLUMNS.find((c) => c.id === sort)?.sort ?? base.action;
+    return [...list].sort((a, b) => fn(a, b) * sortDir);
+  }, [scoped, segment, query, sort, sortDir, deal, filters, nudgedAt]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const rows = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
   const selectedMembers = filtered.filter((m) => selected.has(m.userId));
-  const pageNudgeable = rows.filter((m) => isNudgeable(m) && !nudgedAt[m.userId]);
+  const isContactable = (m: B2BMemberTelemetry) => canContact && ctx(m).decision.allowed && !nudgedAt[m.userId];
+  const pageNudgeable = rows.filter(isContactable);
   const allPageSelected = pageNudgeable.length > 0 && pageNudgeable.every((m) => selected.has(m.userId));
-  const nudgeableInSegment = filtered.filter((m) => isNudgeable(m) && !nudgedAt[m.userId]);
+  const nudgeableInSegment = filtered.filter(isContactable);
 
   const changeSegment = React.useCallback((s: MemberSegment) => {
     setSegment(s);
@@ -138,6 +175,15 @@ export default function RetentionPage() {
       return next;
     });
 
+  const sortBy = (key: SortKey | ColumnId) => {
+    if (sort === key) setSortDir((d) => (d === 1 ? -1 : 1));
+    else {
+      setSort(key);
+      setSortDir(1);
+    }
+    setPage(0);
+  };
+
   const sendBulk = () => {
     const ids = selectedMembers.map((m) => m.userId);
     markNudged(ids);
@@ -145,6 +191,8 @@ export default function RetentionPage() {
     setBulkOpen(false);
     addToast(`${fmtInt(ids.length)} nudges programados en el horario habitual de cada socio.`, 'success');
   };
+
+  const shownColumns = columns.filter((c) => c !== 'sede' || selectedLocationId === 'all').map(columnById);
 
   return (
     <div className="gravl-stagger space-y-6">
@@ -165,38 +213,40 @@ export default function RetentionPage() {
         }
       />
 
-      {/* Segmentos: una barra, no un tablero (los números grandes viven en el Command Center) */}
-      <div>
-        <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible" role="tablist" aria-label="Segmentos de socios">
-          {segments.map((s) => {
-            const count = segmentCount(selectedLocationId, s.key, deal);
-            const active = segment === s.key;
-            const Icon = s.icon;
-            return (
-              <button
-                key={s.key}
-                role="tab"
-                aria-selected={active}
-                onClick={() => changeSegment(s.key)}
-                className={cn(
-                  'flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold transition-colors duration-200',
-                  active ? 'bg-gravl-ink text-white dark:bg-gravl-lime dark:text-gravl-ink' : 'text-gravl-text-secondary hover:bg-gravl-text/[0.05] hover:text-gravl-text',
-                )}
-              >
-                <Icon size={14} aria-hidden style={active ? undefined : { color: s.color }} />
-                {s.label}
-                <span className={cn('tabular-nums rounded-md px-1.5 text-[11px]', active ? 'bg-white/15 dark:bg-gravl-ink/15' : 'bg-gravl-text/[0.07]')}>{fmtInt(count)}</span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 px-1 text-xs text-gravl-text-muted">{SEG[segment].hint}</p>
+      {/* Segmentos: la situación de los socios, en tarjetas */}
+      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 md:grid md:grid-cols-4 md:overflow-visible md:pb-0 xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ '--n': segments.length } as React.CSSProperties} role="tablist" aria-label="Segmentos de socios">
+        {segments.map((s) => {
+          const count = segmentCount(selectedLocationId, s.key, deal);
+          const active = segment === s.key;
+          const Icon = s.icon;
+          return (
+            <button
+              key={s.key}
+              role="tab"
+              aria-selected={active}
+              onClick={() => changeSegment(s.key)}
+              title={s.hint}
+              className={cn('gravl-card gravl-card-interactive relative w-[150px] shrink-0 overflow-hidden p-4 text-left md:w-auto', active && 'ring-1')}
+              style={active ? { borderColor: tint(s.color, 45), boxShadow: `0 0 0 1px ${tint(s.color, 30)}, 0 14px 30px -14px ${tint(s.color, 35)}` } : undefined}
+            >
+              {active && <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: s.color }} aria-hidden />}
+              <span className="flex items-start gap-1.5 text-[11px] font-bold uppercase leading-tight tracking-wide" style={{ color: s.color }}>
+                <Icon size={13} className="mt-px shrink-0" aria-hidden /> {s.label}
+              </span>
+              <span className="gravl-num mt-2 block text-[32px] text-gravl-text">{fmtInt(count)}</span>
+              <span className="mt-0.5 block text-[11px] leading-snug text-gravl-text-muted">
+                {s.key !== 'ALL' && <span className="tabular-nums font-semibold text-gravl-text-secondary">{fmtPct((count / Math.max(1, total)) * 100)} · </span>}
+                {s.short}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tabla */}
+      {/* Lista */}
       <Card>
-        <div className="flex flex-col gap-3 border-b border-gravl-line p-4 lg:flex-row lg:items-center">
-          <label className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-2 border-b border-gravl-line p-4">
+          <label className="relative min-w-[180px] flex-1">
             <span className="sr-only">Buscar socios</span>
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gravl-text-muted" aria-hidden />
             <input
@@ -207,23 +257,29 @@ export default function RetentionPage() {
                 setPage(0);
               }}
               placeholder="Buscar por nombre…"
-              className="gravl-input pl-9"
+              className="gravl-input h-10 pl-9"
             />
           </label>
-          <label className="flex items-center gap-2 text-xs text-gravl-text-secondary">
+          <label className="relative flex h-10 items-center gap-2 rounded-xl border border-gravl-line pl-3 pr-2 text-[13px] text-gravl-text-secondary hover:border-gravl-text/25">
             <ArrowDownUp size={14} aria-hidden />
-            <span className="sr-only lg:not-sr-only">Ordenar por</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="gravl-input w-auto py-2 text-xs font-semibold">
-              {sortOptions.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
+            <span className="sr-only">Ordenar por</span>
+            <select
+              value={sortOptions.some((o) => o.value === sort) ? sort : ''}
+              onChange={(e) => sortBy(e.target.value as SortKey)}
+              className="appearance-none bg-transparent pr-1 text-[13px] font-semibold text-gravl-text focus:outline-none"
+            >
+              {!sortOptions.some((o) => o.value === sort) && <option value="">{columnById(sort as ColumnId)?.label}</option>}
+              {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </label>
+          <FiltersMenu value={filters} onChange={(f) => { setFilters(f); setPage(0); }} deal={deal} showSede={selectedLocationId === 'all'} />
+          {view === 'table' && <ColumnsMenu value={columns} onChange={(c) => { setColumns(c); savePrefs({ columns: c }); }} />}
+          <ViewToggle value={view} onChange={(v) => { setView(v); savePrefs({ view: v }); }} />
           {canContact && nudgeableInSegment.length > 0 && selected.size === 0 && (
             <Button
-              size="sm"
               variant="primary"
               icon={Send}
+              className="h-10"
               onClick={() => {
                 setSelected(new Set(nudgeableInSegment.map((m) => m.userId)));
                 setBulkOpen(true);
@@ -234,10 +290,15 @@ export default function RetentionPage() {
           )}
         </div>
 
+        <FilterChips value={filters} onChange={(f) => { setFilters(f); setPage(0); }} deal={deal} />
+
         {selected.size > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gravl-line bg-gravl-lime/[0.12] px-4 py-2.5">
             <p className="text-xs font-semibold text-gravl-text">
               <span className="tabular-nums">{fmtInt(selected.size)}</span> seleccionados
+              {view === 'table' && pageNudgeable.length > 0 && !allPageSelected && (
+                <button className="ml-3 underline-offset-2 hover:underline" onClick={() => setSelected((p) => new Set([...p, ...pageNudgeable.map((m) => m.userId)]))}>Sumar los de esta página</button>
+              )}
             </p>
             <div className="flex gap-2">
               <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Limpiar</Button>
@@ -249,12 +310,14 @@ export default function RetentionPage() {
         {rows.length === 0 ? (
           <EmptyState
             icon={Search}
-            title="No hay socios en este filtro"
-            description={query ? `Nada coincide con “${query}”. Probá con otro nombre o segmento.` : 'Cambiá de segmento o de sede para ver más socios.'}
+            title="No hay socios con estos filtros"
+            description={query ? `Nada coincide con “${query}”. Probá con otro nombre, segmento o filtro.` : 'Cambiá de segmento, de sede o quitá algún filtro.'}
           />
+        ) : view === 'cards' ? (
+          <MemberCards rows={rows} ctx={ctx} nudgedAt={nudgedAt} canContact={canContact} selected={selected} onToggle={toggleRow} onOpen={setDrawerMember} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full sm:min-w-[640px]">
+            <table className="w-full">
               <caption className="sr-only">Socios del segmento seleccionado</caption>
               <thead>
                 <tr className="border-b border-gravl-line text-left">
@@ -276,20 +339,19 @@ export default function RetentionPage() {
                       />
                     </th>
                   )}
-                  <th scope="col" className={cn('gravl-label py-3 pr-3', !canContact && 'pl-5')}>Socio</th>
-                  <th scope="col" className="gravl-label hidden px-3 py-3 sm:table-cell">Última sesión</th>
-                  <th scope="col" className="gravl-label hidden px-3 py-3 sm:table-cell">Riesgo</th>
-                  <th scope="col" className="gravl-label px-3 py-3 text-right sm:px-4"><span className="sm:hidden">Acción</span><span className="hidden sm:inline">Próximo paso</span></th>
+                  <SortTh label="Socio" active={sort === 'name'} dir={sortDir} onClick={() => sortBy('name')} className={cn('pr-3', !canContact && 'pl-5')} />
+                  {shownColumns.map((c) => (
+                    <SortTh key={c.id} label={c.label} active={sort === c.id} dir={sortDir} onClick={c.sort ? () => sortBy(c.id) : undefined} className="px-3" />
+                  ))}
+                  <th scope="col" className="gravl-label px-3 py-3 text-right sm:px-4">Próximo paso</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((m) => {
-                  const days = daysSince(m.lastWorkoutAt);
+                  const c = ctx(m);
                   const nudged = nudgedAt[m.userId];
-                  const decision = decide(m);
-                  const canNudge = canContact && decision.allowed && !nudged;
-                  const planLabel = deal.planPolicies ? policyFor(deal, m.planId).plan?.label : undefined;
-                  const access = memberAccess(m);
+                  const canNudge = canContact && c.decision.allowed && !nudged;
+                  const plan = policyFor(deal, m.planId).plan;
                   return (
                     <tr
                       key={m.userId}
@@ -312,53 +374,39 @@ export default function RetentionPage() {
                         <div className="flex items-center gap-3">
                           <span className="hidden sm:block"><Avatar name={m.fullName} size={34} /></span>
                           <div className="min-w-0">
-                            <button
-                              className="truncate text-left text-[14px] font-semibold text-gravl-text hover:underline"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setDrawerMember(m);
-                              }}
-                            >
-                              {m.fullName}
-                            </button>
+                            <p className="truncate text-[14px] font-semibold text-gravl-text">{m.fullName}</p>
                             <p className="truncate text-xs text-gravl-text-muted">
-                              {m.cancelIntent ? (
+                              {m.cancelIntent && !columns.includes('intent') ? (
                                 <span className="font-medium text-gravl-crimson">{cancelIntentLabel[m.cancelIntent]}</span>
-                              ) : !access.allowed ? (
-                                <span className="font-medium text-gravl-amber">No puede entrar · {denyReasonLabel[access.reasons[0]].toLowerCase()}</span>
+                              ) : !c.access.allowed && !columns.includes('access') ? (
+                                <span className="font-medium text-gravl-amber">No puede entrar · {denyReasonLabel[c.access.reasons[0]].toLowerCase()}</span>
                               ) : (
                                 <>
-                                  {selectedLocationId === 'all' && `${locationName(m.locationId)} · `}
-                                  {planLabel ? `Plan ${planLabel}` : `${m.workoutsLast30Days} sesiones en 30 días`}
+                                  {selectedLocationId === 'all' && !columns.includes('sede') && `${locationName(m.locationId)} · `}
+                                  {plan && !columns.includes('plan') ? `Plan ${plan.label}` : `Socio ${m.externalMemberId}`}
                                 </>
                               )}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className={cn('tabular-nums hidden whitespace-nowrap px-3 py-3 text-[13px] sm:table-cell', days >= 14 ? 'font-semibold text-gravl-crimson' : days >= 5 ? 'text-gravl-amber' : 'text-gravl-text-secondary')}>
-                        {days === 0 ? 'Hoy' : days === 1 ? 'Ayer' : `Hace ${days} d`}
-                      </td>
-                      <td className="hidden px-3 py-3 sm:table-cell">
-                        <div className="flex w-28 items-center gap-2">
-                          <span className="flex-1"><ProgressBar value={m.churnRisk} color={riskColor(m.churnRisk)} label={`Riesgo ${m.churnRisk}%`} /></span>
-                          <span className="tabular-nums w-9 text-right text-xs font-bold" style={{ color: riskColor(m.churnRisk) }}>{m.churnRisk}%</span>
-                        </div>
-                      </td>
+                      {shownColumns.map((col) => (
+                        <td key={col.id} className="px-3 py-3">{col.render(c)}</td>
+                      ))}
                       <td className="px-3 py-3 text-right sm:px-4" onClick={(e) => e.stopPropagation()}>
                         {nudged ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-gravl-emerald">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-gravl-emerald">
                             <Check size={13} aria-hidden /> Contactado {fmtRelative(nudged)}
                           </span>
                         ) : canNudge ? (
-                          <Button size="sm" variant={decision.channel === 'STAFF' ? 'ink' : 'secondary'} icon={decision.channel === 'STAFF' ? PhoneCall : Send} aria-label={`${decision.channel === 'STAFF' ? 'Derivar' : 'Enviar nudge a'} ${m.fullName}`} onClick={() => setDrawerMember(m)}>
-                            <span className="hidden sm:inline">{decision.channel === 'STAFF' ? 'Derivar' : 'Nudge'}</span>
+                          <Button size="sm" variant={c.decision.channel === 'STAFF' ? 'ink' : 'secondary'} icon={c.decision.channel === 'STAFF' ? PhoneCall : Send} aria-label={`${c.decision.channel === 'STAFF' ? 'Derivar' : 'Enviar nudge a'} ${m.fullName}`} onClick={() => setDrawerMember(m)}>
+                            <span className="hidden sm:inline">{c.decision.channel === 'STAFF' ? 'Derivar' : 'Nudge'}</span>
                           </Button>
-                        ) : !canContact && decision.allowed ? (
-                          <span className="text-xs text-gravl-text-muted">{decision.channel === 'STAFF' ? 'Derivar a la sede' : 'Para contactar'}</span>
+                        ) : !canContact && c.decision.allowed ? (
+                          <span className="text-xs text-gravl-text-muted">{c.decision.channel === 'STAFF' ? 'Derivar a la sede' : 'Para contactar'}</span>
                         ) : (
-                          <span title={decision.reason} className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-gravl-text-muted">
-                            {decision.short !== 'Viene bien' && <Lock size={12} aria-hidden />} {decision.short ?? decision.reason}
+                          <span title={c.decision.reason} className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-gravl-text-muted">
+                            {c.decision.short !== 'Viene bien' && <Lock size={12} aria-hidden />} {c.decision.short ?? c.decision.reason}
                           </span>
                         )}
                       </td>
@@ -386,7 +434,7 @@ export default function RetentionPage() {
         </div>
       </Card>
 
-      {/* Reglas automáticas: filas, no tarjetas */}
+      {/* Reglas automáticas */}
       <Card className="p-5 sm:p-6">
         <CardHeader icon={Zap} title="Automático" subtitle="Nudges que salen solos, siempre respetando la política de cada plan. Medimos cuántos vuelven en 72 h." />
         <ul className="mt-4 divide-y divide-gravl-line">
@@ -425,9 +473,7 @@ export default function RetentionPage() {
         description="Cada socio recibe el mensaje personalizado con su nombre, en su horario habitual de entrenamiento."
         footer={
           <>
-            <Button variant="ghost" onClick={() => setBulkOpen(false)}>
-              Cancelar
-            </Button>
+            <Button variant="ghost" onClick={() => setBulkOpen(false)}>Cancelar</Button>
             <Button variant="primary" icon={Send} onClick={sendBulk} disabled={!selectedMembers.length}>
               Programar {fmtInt(selectedMembers.length)} nudges
             </Button>
@@ -440,5 +486,21 @@ export default function RetentionPage() {
         </p>
       </Modal>
     </div>
+  );
+}
+
+/** Encabezado de columna que ordena al tocarlo (si la columna se puede ordenar). */
+function SortTh({ label, active, dir, onClick, className }: { label: string; active: boolean; dir: 1 | -1; onClick?: () => void; className?: string }) {
+  return (
+    <th scope="col" className={cn('py-3', className)} aria-sort={active ? (dir === 1 ? 'ascending' : 'descending') : undefined}>
+      {onClick ? (
+        <button onClick={onClick} className={cn('gravl-label inline-flex items-center gap-1 whitespace-nowrap hover:text-gravl-text', active && 'text-gravl-text')}>
+          {label}
+          {active && (dir === 1 ? <ChevronDown size={12} aria-hidden /> : <ChevronUp size={12} aria-hidden />)}
+        </button>
+      ) : (
+        <span className="gravl-label whitespace-nowrap">{label}</span>
+      )}
+    </th>
   );
 }

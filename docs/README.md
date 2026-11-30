@@ -5,7 +5,7 @@ Cuatro carpetas. Si leés una sola cosa, leé **[capas](producto/capas.md)**.
 | | Carpeta | Para qué | Empezá por |
 | --- | --- | --- | --- |
 | 🧩 | [producto/](producto/) | Qué es y cómo funciona | [capas](producto/capas.md) · [perfiles y roles](producto/perfiles.md) |
-| 💼 | [negocio/](negocio/) | Por qué y cómo gana plata | [modelo](negocio/modelo.md) · [para el equipo GRAVL](negocio/para-el-equipo-gravl.md) |
+| 💼 | [negocio/](negocio/) | Por qué y cómo gana plata | [modelo](negocio/modelo.md) · [sistemas de gimnasios](negocio/sistemas-de-gimnasios.md) |
 | 🤝 | [comercial/](comercial/) | Cómo se vende y se arranca un cliente | [onboarding](comercial/onboarding.md) · [discovery](comercial/discovery.md) |
 | ⚙️ | [tecnico/](tecnico/) | Cómo está hecho y cómo pasa a producción | [arquitectura](tecnico/arquitectura.md) |
 
@@ -18,6 +18,7 @@ Cuatro carpetas. Si leés una sola cosa, leé **[capas](producto/capas.md)**.
 - [design-system.md](producto/design-system.md): reglas visuales.
 
 **💼 Negocio**
+- [sistemas-de-gimnasios.md](negocio/sistemas-de-gimnasios.md): qué usan SportClub y las grandes cadenas (EVO, etc.) y qué significa para GRAVL.
 - [modelo.md](negocio/modelo.md): qué vendemos, a quién, cómo cobramos y qué no hacemos.
 - [mercados.md](negocio/mercados.md): moneda, cobro, factura y ley de datos por país.
 - [roadmap.md](negocio/roadmap.md): próximos pasos y **preguntas abiertas**.
