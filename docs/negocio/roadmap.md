@@ -56,5 +56,6 @@ La misma cuenta que hoy usa la app (ver `../tecnico/identidad-y-datos.md`):
 5. **MrFit MX:** ¿qué aprendieron con ese cliente? Precio, activación, qué usan del panel.
 6. **Creadores → coaches:** ¿el programa de Creadores puede ser la puerta de entrada al segmento coach?
 7. **Socio que deja el gimnasio:** ¿le ofrecemos seguir con GRAVL directo? Es la ventaja de datos (§10), pero hay que acordarlo en el contrato.
-8. **Capas de gestión:** ¿GRAVL quiere ser también el sistema de gestión de gimnasios chicos (capas 1 y 2)? Ver [capas](../producto/capas.md): es otro negocio y hay que decidirlo explícitamente.
-9. **SportClub:** ¿hay contacto? ¿Su app "SportClub Carnet" puede hacer el vínculo con GRAVL en un toque?
+8. **Capas de gestión:** se presentan en la primera reunión como el techo del producto (fase 2). ¿GRAVL quiere ser también el sistema de gestión de gimnasios chicos? Ver [capas](../producto/capas.md).
+9. **Primer cliente:** una cadena más chica, que decide rápido. SportClub queda como ejemplo de lo ideal en la demo.
+10. **SportClub:** ¿hay contacto? ¿Su app "SportClub Carnet" puede hacer el vínculo con GRAVL en un toque?
